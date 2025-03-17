@@ -28,10 +28,11 @@ export const stores = pgTable("stores", {
 export const products = pgTable("products", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  description: text("description").notNull(),
-  category: text("category").notNull(),
-  brand: text("brand").notNull(),
-  sku: text("sku").notNull().unique(),
+  articleNumber: text("article_number").notNull().unique(),
+  description: text("description"),
+  category: text("category"),
+  imageUrl: text("image_url"),
+  brand: text("brand"),
   specifications: text("specifications"),
 });
 

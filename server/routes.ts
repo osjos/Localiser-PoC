@@ -97,6 +97,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.sendStatus(204);
   });
 
+  app.post("/api/products/upload", upload.single('file'), async (req, res) => {
+    if (!req.user?.isAdmin) return res.sendStatus(403);
+    if (!req.file) return res.status(400).send("No file uploaded");
+
+    try {
+      const workbook = xlsx.read(req.file.buffer);
+      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+      const data = xlsx.utils.sheet_to_json(worksheet);
+
+      let imported = 0;
+      for (const row of data) {
+        const product = {
+          name: row.Name,
+          articleNumber: row["Article Number"],
+          description: row.Description || "",
+          category: row.Category || "",
+          imageUrl: row["Image URL"] || "",
+          brand: row.Brand || "",
+          specifications: row.Specifications || "",
+        };
+
+        await storage.createProduct(product);
+        imported++;
+      }
+
+      res.json({ imported });
+    } catch (error) {
+      console.error('Excel upload error:', error);
+      res.status(400).send("Failed to process Excel file. Please check the format.");
+    }
+  });
+
+
   // Inventory routes
   app.get("/api/inventory/:storeId", async (req, res) => {
     const inventory = await storage.getInventory(parseInt(req.params.storeId));
