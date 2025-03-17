@@ -113,11 +113,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const product = {
           name: row.Name,
           articleNumber: row["Article Number"],
-          description: row.Description || "",
-          category: row.Category || "",
-          imageUrl: row["Image URL"] || "",
-          brand: row.Brand || "",
-          specifications: row.Specifications || "",
+          description: row.Description || row["Description (optional)"] || "",
+          category: row.Category || row["Category (optional)"] || "",
+          imageUrl: row["Image URL"] || row["Image URL (optional)"] || "",
+          brand: row.Brand || row["Brand (optional)"] || "",
+          specifications: row.Specifications || row["Specifications (optional)"] || "",
         };
 
         console.log('Processing product:', product); // Debug log
