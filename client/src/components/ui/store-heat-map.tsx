@@ -25,6 +25,15 @@ interface StoreHeatMapProps {
   className?: string;
 }
 
+// Mock function to get consistent inventory status based on store and product IDs
+function getMockInventoryStatus(storeId: number, productId: number): "in_store" | "in_warehouse" | "not_in_stock" {
+  // Use a deterministic approach based on store and product IDs
+  const sum = storeId + productId;
+  if (sum % 3 === 0) return "in_store";
+  if (sum % 3 === 1) return "in_warehouse";
+  return "not_in_stock";
+}
+
 function HeatmapLayer({ stores, product }: { stores: Store[]; product: Product }) {
   const map = useMap();
 
@@ -33,12 +42,15 @@ function HeatmapLayer({ stores, product }: { stores: Store[]; product: Product }
 
     // Generate heat map data points
     const points = stores.map(store => {
-      // Mock inventory levels for now - will be replaced with real data
-      const mockInventoryLevel = Math.random(); // 0 to 1
+      const status = getMockInventoryStatus(store.id, product.id);
+      // Map inventory status to intensity
+      const intensity = status === "in_store" ? 1.0 :
+                       status === "in_warehouse" ? 0.6 :
+                       0.2;
       return [
         store.latitude,
         store.longitude,
-        mockInventoryLevel // intensity
+        intensity
       ];
     });
 
@@ -48,9 +60,9 @@ function HeatmapLayer({ stores, product }: { stores: Store[]; product: Product }
       blur: 15,
       maxZoom: 10,
       gradient: {
-        0.4: 'blue',    // low stock
-        0.6: 'yellow',  // medium stock
-        0.8: 'red'      // high stock
+        0.2: '#ef4444',  // red (not in stock)
+        0.6: '#3b82f6',  // blue (in warehouse)
+        1.0: '#22c55e'   // green (in store)
       }
     });
 
@@ -59,7 +71,7 @@ function HeatmapLayer({ stores, product }: { stores: Store[]; product: Product }
     return () => {
       map.removeLayer(heatLayer);
     };
-  }, [map, stores, product]); // Added product to dependencies
+  }, [map, stores, product]);
 
   return null;
 }
@@ -77,37 +89,46 @@ export function StoreHeatMap({ stores, product, className = "" }: StoreHeatMapPr
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <HeatmapLayer stores={stores} product={product} />
-        {stores.map((store) => (
-          <Marker
-            key={store.id}
-            position={[store.latitude, store.longitude]}
-          >
-            <Popup>
-              <div className="p-2">
-                <h3 className="font-bold">{store.name}</h3>
-                <p className="text-sm">{store.streetAddress}</p>
-                <p className="text-sm">{store.city}</p>
-                <div className="mt-2">
-                  <p className="text-xs font-semibold">Inventory Status for {product.name}:</p>
-                  <div className="space-y-1 mt-1">
-                    <div className="flex items-center gap-2">
-                      <span className="w-3 h-3 rounded-full bg-green-500"></span>
-                      <span className="text-xs">In Store</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="w-3 h-3 rounded-full bg-blue-500"></span>
-                      <span className="text-xs">In Warehouse</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="w-3 h-3 rounded-full bg-red-500"></span>
-                      <span className="text-xs">Not In Stock</span>
+        {stores.map((store) => {
+          const status = getMockInventoryStatus(store.id, product.id);
+          return (
+            <Marker
+              key={store.id}
+              position={[store.latitude, store.longitude]}
+            >
+              <Popup>
+                <div className="p-2">
+                  <h3 className="font-bold">{store.name}</h3>
+                  <p className="text-sm">{store.streetAddress}</p>
+                  <p className="text-sm">{store.city}</p>
+                  <div className="mt-2">
+                    <p className="text-xs font-semibold">Inventory Status for {product.name}:</p>
+                    <div className="space-y-1 mt-1">
+                      {status === "in_store" && (
+                        <div className="flex items-center gap-2">
+                          <span className="w-3 h-3 rounded-full bg-green-500"></span>
+                          <span className="text-xs">In Store</span>
+                        </div>
+                      )}
+                      {status === "in_warehouse" && (
+                        <div className="flex items-center gap-2">
+                          <span className="w-3 h-3 rounded-full bg-blue-500"></span>
+                          <span className="text-xs">In Warehouse</span>
+                        </div>
+                      )}
+                      {status === "not_in_stock" && (
+                        <div className="flex items-center gap-2">
+                          <span className="w-3 h-3 rounded-full bg-red-500"></span>
+                          <span className="text-xs">Not In Stock</span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
+              </Popup>
+            </Marker>
+          );
+        })}
       </MapContainer>
     </div>
   );
