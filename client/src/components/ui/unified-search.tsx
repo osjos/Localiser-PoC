@@ -61,7 +61,11 @@ export function UnifiedSearch({
         <Search className="mr-2 h-4 w-4" />
         <span>Search stores and products... (⌘K)</span>
       </Button>
-      <CommandDialog open={open} onOpenChange={setOpen}>
+      <CommandDialog 
+        open={open} 
+        onOpenChange={setOpen}
+        className="z-[9999]" // Add a high z-index to ensure it's above the map
+      >
         <CommandInput 
           placeholder="Search stores and products..."
           value={search}
