@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Upload } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 export function ExcelUpload() {
   const [isUploading, setIsUploading] = useState(false);
@@ -37,6 +37,10 @@ export function ExcelUpload() {
       }
 
       const result = await response.json();
+
+      // Invalidate the stores query to trigger a refresh
+      await queryClient.invalidateQueries({ queryKey: ["/api/stores"] });
+
       toast({
         title: "Upload successful",
         description: `${result.imported} stores imported successfully`,
