@@ -207,11 +207,17 @@ export default function AdminPage() {
                           <TableCell className="font-medium">{product.name}</TableCell>
                           <TableCell>
                             {product.imageUrl && (
-                              <img 
-                                src={product.imageUrl} 
-                                alt={product.name}
-                                className="w-12 h-12 object-cover rounded"
-                              />
+                              <div className="relative w-12 h-12">
+                                <img 
+                                  src={product.imageUrl} 
+                                  alt={product.name}
+                                  className="w-full h-full object-contain rounded"
+                                  onError={(e) => {
+                                    const target = e.target as HTMLImageElement;
+                                    target.src = "https://placehold.co/400x400?text=No+Image";
+                                  }}
+                                />
+                              </div>
                             )}
                           </TableCell>
                           <TableCell>
