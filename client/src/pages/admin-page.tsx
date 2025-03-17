@@ -213,6 +213,7 @@ export default function AdminPage() {
                                   alt={product.name}
                                   className="w-full h-full object-cover rounded"
                                   onError={(e) => {
+                                    console.log('Image failed to load:', product.imageUrl); // Debug log
                                     const target = e.target as HTMLImageElement;
                                     target.src = "https://placehold.co/400x400?text=No+Image";
                                   }}

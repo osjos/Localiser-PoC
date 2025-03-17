@@ -106,6 +106,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const data = xlsx.utils.sheet_to_json(worksheet);
 
+      console.log('Product data from Excel:', data); // Debug log
+
       let imported = 0;
       for (const row of data) {
         const product = {
@@ -118,6 +120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           specifications: row.Specifications || "",
         };
 
+        console.log('Processing product:', product); // Debug log
         await storage.createProduct(product);
         imported++;
       }
