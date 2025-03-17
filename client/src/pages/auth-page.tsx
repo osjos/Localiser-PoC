@@ -14,7 +14,12 @@ export default function AuthPage() {
   const { user, loginMutation, registerMutation } = useAuth();
 
   const loginForm = useForm({
-    resolver: zodResolver(insertUserSchema),
+    resolver: zodResolver(
+      insertUserSchema.extend({
+        username: insertUserSchema.shape.username,
+        password: insertUserSchema.shape.password,
+      })
+    ),
     defaultValues: {
       username: "",
       password: "",
@@ -22,7 +27,12 @@ export default function AuthPage() {
   });
 
   const registerForm = useForm({
-    resolver: zodResolver(insertUserSchema),
+    resolver: zodResolver(
+      insertUserSchema.extend({
+        username: insertUserSchema.shape.username,
+        password: insertUserSchema.shape.password,
+      })
+    ),
     defaultValues: {
       username: "",
       password: "",
@@ -92,9 +102,7 @@ export default function AuthPage() {
 
               <TabsContent value="register">
                 <form
-                  onSubmit={registerForm.handleSubmit((data) =>
-                    registerMutation.mutate(data)
-                  )}
+                  onSubmit={registerForm.handleSubmit((data) => registerMutation.mutate(data))}
                   className="space-y-4"
                 >
                   <div className="space-y-2">
