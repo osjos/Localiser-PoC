@@ -36,14 +36,14 @@ export const products = pgTable("products", {
   specifications: text("specifications"),
 });
 
-// Inventory schema
+// Inventory schema with new stock status
 export const inventory = pgTable("inventory", {
   id: serial("id").primaryKey(),
   storeId: integer("store_id").notNull(),
   productId: integer("product_id").notNull(),
   stockLevel: integer("stock_level").notNull(),
   lastUpdated: timestamp("last_updated").notNull(),
-  status: text("status").notNull(), // "in_stock", "low_stock", "out_of_stock"
+  status: text("status").notNull(), // "not_in_stock", "in_store", "in_warehouse"
 });
 
 // Insert schemas

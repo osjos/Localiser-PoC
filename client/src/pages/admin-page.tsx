@@ -61,6 +61,19 @@ export default function AdminPage() {
     },
   });
 
+  const getStockStatusBadge = (status: string) => {
+    switch (status) {
+      case "in_store":
+        return <Badge className="bg-green-500">In Store</Badge>;
+      case "in_warehouse":
+        return <Badge variant="outline" className="border-blue-500 text-blue-500">In Warehouse</Badge>;
+      case "not_in_stock":
+        return <Badge variant="destructive">Not In Stock</Badge>;
+      default:
+        return <Badge variant="secondary">Unknown</Badge>;
+    }
+  };
+
   if (loadingStores || loadingProducts) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -197,6 +210,7 @@ export default function AdminPage() {
                         <TableHead>Article Number</TableHead>
                         <TableHead>Name</TableHead>
                         <TableHead>Image</TableHead>
+                        <TableHead>Stock Status</TableHead>
                         <TableHead>Actions</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -221,6 +235,14 @@ export default function AdminPage() {
                               </div>
                             )}
                             {!product.imageUrl && <div>No Image Available</div>}
+                          </TableCell>
+                          <TableCell>
+                            {/* For demo purposes, showing all possible states */}
+                            <div className="space-y-2">
+                              {getStockStatusBadge("in_store")}
+                              {getStockStatusBadge("in_warehouse")}
+                              {getStockStatusBadge("not_in_stock")}
+                            </div>
                           </TableCell>
                           <TableCell>
                             <Button

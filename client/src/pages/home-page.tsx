@@ -37,12 +37,12 @@ export default function HomePage() {
 
   const getInventoryStatus = (status: string) => {
     switch (status) {
-      case "in_stock":
-        return <Badge className="bg-green-500">In Stock</Badge>;
-      case "low_stock":
-        return <Badge variant="warning">Low Stock</Badge>;
-      case "out_of_stock":
-        return <Badge variant="destructive">Out of Stock</Badge>;
+      case "in_store":
+        return <Badge className="bg-green-500">In Store</Badge>;
+      case "in_warehouse":
+        return <Badge variant="outline" className="border-blue-500 text-blue-500">In Warehouse</Badge>;
+      case "not_in_stock":
+        return <Badge variant="destructive">Not In Stock</Badge>;
       default:
         return null;
     }
@@ -151,7 +151,8 @@ export default function HomePage() {
                               </TableCell>
                               <TableCell>{product.category}</TableCell>
                               <TableCell>
-                                {getInventoryStatus("in_stock")}
+                                {/* For now, hardcoded status - will be replaced with actual inventory data */}
+                                {getInventoryStatus("in_store")}
                               </TableCell>
                             </TableRow>
                           ))}
