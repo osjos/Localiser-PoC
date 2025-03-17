@@ -67,8 +67,11 @@ export default function HomePage() {
       <header className="border-b">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <StoreIcon className="h-6 w-6" />
-            <h1 className="text-xl font-bold">Lokaliser</h1>
+            <img 
+              src="/lokaliser-logo.png" 
+              alt="Lokaliser" 
+              className="h-8"
+            />
           </div>
           {user?.isAdmin && (
             <Link href="/admin">

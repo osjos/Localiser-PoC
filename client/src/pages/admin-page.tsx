@@ -25,7 +25,7 @@ import { Link } from "wouter";
 
 export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
-  
+
   const { data: stores, isLoading: loadingStores } = useQuery<Store[]>({
     queryKey: ["/api/stores"],
   });
@@ -65,8 +65,11 @@ export default function AdminPage() {
       <header className="border-b">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <StoreIcon className="h-6 w-6" />
-            <h1 className="text-xl font-bold">Lokaliser Admin</h1>
+            <img 
+              src="/lokaliser-logo.png" 
+              alt="Lokaliser" 
+              className="h-8"
+            />
           </div>
           <div className="flex items-center gap-4">
             <Link href="/">
