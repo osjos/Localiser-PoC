@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import { Store, Inventory } from '@shared/schema';
+import { Store, Product } from '@shared/schema';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
@@ -21,10 +21,11 @@ const SWEDEN_CENTER = {
 
 interface StoreHeatMapProps {
   stores: Store[];
+  product: Product;
   className?: string;
 }
 
-function HeatmapLayer({ stores }: { stores: Store[] }) {
+function HeatmapLayer({ stores, product }: { stores: Store[]; product: Product }) {
   const map = useMap();
 
   useEffect(() => {
@@ -58,12 +59,12 @@ function HeatmapLayer({ stores }: { stores: Store[] }) {
     return () => {
       map.removeLayer(heatLayer);
     };
-  }, [map, stores]);
+  }, [map, stores, product]); // Added product to dependencies
 
   return null;
 }
 
-export function StoreHeatMap({ stores, className = "" }: StoreHeatMapProps) {
+export function StoreHeatMap({ stores, product, className = "" }: StoreHeatMapProps) {
   return (
     <div className={`w-full h-[500px] rounded-lg overflow-hidden ${className}`}>
       <MapContainer
@@ -75,7 +76,7 @@ export function StoreHeatMap({ stores, className = "" }: StoreHeatMapProps) {
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <HeatmapLayer stores={stores} />
+        <HeatmapLayer stores={stores} product={product} />
         {stores.map((store) => (
           <Marker
             key={store.id}
@@ -87,7 +88,7 @@ export function StoreHeatMap({ stores, className = "" }: StoreHeatMapProps) {
                 <p className="text-sm">{store.streetAddress}</p>
                 <p className="text-sm">{store.city}</p>
                 <div className="mt-2">
-                  <p className="text-xs font-semibold">Inventory Status:</p>
+                  <p className="text-xs font-semibold">Inventory Status for {product.name}:</p>
                   <div className="space-y-1 mt-1">
                     <div className="flex items-center gap-2">
                       <span className="w-3 h-3 rounded-full bg-green-500"></span>

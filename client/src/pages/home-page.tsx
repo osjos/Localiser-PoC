@@ -21,13 +21,20 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Store as StoreIcon, Package } from "lucide-react";
-import { StoreMap } from "@/components/ui/store-map";
+import { Loader2, Store as StoreIcon, Package, Search } from "lucide-react";
 import { StoreHeatMap } from "@/components/ui/store-heat-map";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 export default function HomePage() {
   const { user } = useAuth();
-  const [search, setSearch] = useState("");
+  const [storeSearch, setStoreSearch] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const { data: stores, isLoading: loadingStores } = useQuery<Store[]>({
     queryKey: ["/api/stores"],
@@ -60,8 +67,8 @@ export default function HomePage() {
 
   const filteredStores = stores?.filter(
     (store) =>
-      store.name.toLowerCase().includes(search.toLowerCase()) ||
-      store.city.toLowerCase().includes(search.toLowerCase())
+      store.name.toLowerCase().includes(storeSearch.toLowerCase()) ||
+      store.city.toLowerCase().includes(storeSearch.toLowerCase())
   );
 
   return (
@@ -98,19 +105,48 @@ export default function HomePage() {
             </p>
           </div>
 
-          {stores && stores.length > 0 && (
-            <Card className="mb-8">
-              <CardHeader>
-                <CardTitle>Store Locations</CardTitle>
-                <CardDescription>
-                  View all store locations and inventory levels
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <StoreHeatMap stores={stores} />
-              </CardContent>
-            </Card>
-          )}
+          <Card>
+            <CardHeader>
+              <CardTitle>Product Search</CardTitle>
+              <CardDescription>
+                Select a product to view its availability across stores
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Select 
+                value={selectedProduct?.id?.toString() || ""} 
+                onValueChange={(value) => {
+                  const product = products?.find(p => p.id.toString() === value);
+                  setSelectedProduct(product || null);
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select a product" />
+                </SelectTrigger>
+                <SelectContent>
+                  {products?.map((product) => (
+                    <SelectItem key={product.id} value={product.id.toString()}>
+                      {product.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {selectedProduct && stores && stores.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Availability Map</CardTitle>
+                    <CardDescription>
+                      View availability for {selectedProduct.name} across all stores
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <StoreHeatMap stores={stores} product={selectedProduct} />
+                  </CardContent>
+                </Card>
+              )}
+            </CardContent>
+          </Card>
 
           <Card>
             <CardHeader>
@@ -122,8 +158,8 @@ export default function HomePage() {
             <CardContent>
               <Input
                 placeholder="Search stores..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                value={storeSearch}
+                onChange={(e) => setStoreSearch(e.target.value)}
               />
             </CardContent>
           </Card>
@@ -149,32 +185,32 @@ export default function HomePage() {
                       </p>
                     </div>
 
-                    <div>
-                      <h4 className="font-medium mb-2">Available Products</h4>
-                      <Table>
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Product</TableHead>
-                            <TableHead>Category</TableHead>
-                            <TableHead>Status</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {products?.map((product) => (
-                            <TableRow key={product.id}>
+                    {selectedProduct && (
+                      <div>
+                        <h4 className="font-medium mb-2">Selected Product Availability</h4>
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>Product</TableHead>
+                              <TableHead>Category</TableHead>
+                              <TableHead>Status</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            <TableRow>
                               <TableCell className="font-medium">
-                                {product.name}
+                                {selectedProduct.name}
                               </TableCell>
-                              <TableCell>{product.category}</TableCell>
+                              <TableCell>{selectedProduct.category}</TableCell>
                               <TableCell>
-                                {/* For now, hardcoded status - will be replaced with actual inventory data */}
+                                {/* For now, showing mock status - will be replaced with actual inventory data */}
                                 {getInventoryStatus("in_store")}
                               </TableCell>
                             </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    </div>
+                          </TableBody>
+                        </Table>
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
