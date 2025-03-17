@@ -10,7 +10,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -21,15 +20,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Store as StoreIcon, Package, Search } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { StoreHeatMap } from "@/components/ui/store-heat-map";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { UnifiedSearch } from "@/components/ui/unified-search";
 
 // Mock function to get consistent inventory status based on store and product IDs
 export function getMockInventoryStatus(storeId: number, productId: number): "in_store" | "in_warehouse" | "not_in_stock" {
@@ -42,8 +35,8 @@ export function getMockInventoryStatus(storeId: number, productId: number): "in_
 
 export default function HomePage() {
   const { user } = useAuth();
-  const [storeSearch, setStoreSearch] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [selectedStore, setSelectedStore] = useState<Store | null>(null);
 
   const { data: stores, isLoading: loadingStores } = useQuery<Store[]>({
     queryKey: ["/api/stores"],
@@ -65,12 +58,6 @@ export default function HomePage() {
         return null;
     }
   };
-
-  const filteredStores = stores?.filter(
-    (store) =>
-      (store.name?.toLowerCase() || "").includes(storeSearch.toLowerCase()) ||
-      (store.city?.toLowerCase() || "").includes(storeSearch.toLowerCase())
-  );
 
   if (loadingStores || loadingProducts) {
     return (
@@ -114,83 +101,57 @@ export default function HomePage() {
             </p>
           </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Product Search</CardTitle>
-              <CardDescription>
-                Select a product to view its availability across stores
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Select
-                value={selectedProduct?.id?.toString() || ""}
-                onValueChange={(value) => {
-                  const product = products?.find(p => p.id.toString() === value);
-                  setSelectedProduct(product || null);
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a product" />
-                </SelectTrigger>
-                <SelectContent>
-                  {products?.map((product) => (
-                    <SelectItem key={product.id} value={product.id.toString()}>
-                      {product.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+          {stores && products && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Search</CardTitle>
+                <CardDescription>
+                  Search for products or stores across Sweden
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <UnifiedSearch
+                  stores={stores}
+                  products={products}
+                  onStoreSelect={setSelectedStore}
+                  onProductSelect={setSelectedProduct}
+                />
+              </CardContent>
+            </Card>
+          )}
 
-              {selectedProduct && stores && stores.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Availability Map</CardTitle>
-                    <CardDescription>
-                      View availability for {selectedProduct.name} across all stores
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <StoreHeatMap stores={stores} product={selectedProduct} />
-                  </CardContent>
-                </Card>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Store Search</CardTitle>
-              <CardDescription>
-                Find stores by name or city
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Input
-                placeholder="Search stores..."
-                value={storeSearch}
-                onChange={(e) => setStoreSearch(e.target.value)}
-              />
-            </CardContent>
-          </Card>
+          {selectedProduct && stores && stores.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Availability Map</CardTitle>
+                <CardDescription>
+                  View availability for {selectedProduct.name} across all stores
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <StoreHeatMap stores={stores} product={selectedProduct} />
+              </CardContent>
+            </Card>
+          )}
 
           <div className="space-y-4">
-            {filteredStores?.map((store) => (
-              <Card key={store.id}>
+            {selectedStore ? (
+              <Card key={selectedStore.id}>
                 <CardHeader>
-                  <CardTitle>{store.name}</CardTitle>
-                  <CardDescription>{store.city}</CardDescription>
+                  <CardTitle>{selectedStore.name}</CardTitle>
+                  <CardDescription>{selectedStore.city}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
                     <div>
                       <p className="text-sm text-muted-foreground">
-                        {store.streetAddress}, {store.postalCode}
+                        {selectedStore.streetAddress}, {selectedStore.postalCode}
                       </p>
                       <p className="text-sm">
-                        <strong>Opening Hours:</strong> {store.openingHours}
+                        <strong>Opening Hours:</strong> {selectedStore.openingHours}
                       </p>
                       <p className="text-sm">
-                        <strong>Phone:</strong> {store.phone}
+                        <strong>Phone:</strong> {selectedStore.phone}
                       </p>
                     </div>
 
@@ -212,7 +173,7 @@ export default function HomePage() {
                               </TableCell>
                               <TableCell>{selectedProduct.category}</TableCell>
                               <TableCell>
-                                {getInventoryStatus(getMockInventoryStatus(store.id, selectedProduct.id))}
+                                {getInventoryStatus(getMockInventoryStatus(selectedStore.id, selectedProduct.id))}
                               </TableCell>
                             </TableRow>
                           </TableBody>
@@ -222,7 +183,57 @@ export default function HomePage() {
                   </div>
                 </CardContent>
               </Card>
-            ))}
+            ) : (
+              stores?.map((store) => (
+                <Card key={store.id}>
+                  <CardHeader>
+                    <CardTitle>{store.name}</CardTitle>
+                    <CardDescription>{store.city}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <div>
+                        <p className="text-sm text-muted-foreground">
+                          {store.streetAddress}, {store.postalCode}
+                        </p>
+                        <p className="text-sm">
+                          <strong>Opening Hours:</strong> {store.openingHours}
+                        </p>
+                        <p className="text-sm">
+                          <strong>Phone:</strong> {store.phone}
+                        </p>
+                      </div>
+
+                      {selectedProduct && (
+                        <div>
+                          <h4 className="font-medium mb-2">Selected Product Availability</h4>
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Product</TableHead>
+                                <TableHead>Category</TableHead>
+                                <TableHead>Status</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              <TableRow>
+                                <TableCell className="font-medium">
+                                  {selectedProduct.name}
+                                </TableCell>
+                                <TableCell>{selectedProduct.category}</TableCell>
+                                <TableCell>
+                                  {getInventoryStatus(getMockInventoryStatus(store.id, selectedProduct.id))}
+                                </TableCell>
+                              </TableRow>
+                            </TableBody>
+                          </Table>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
           </div>
         </div>
       </main>
