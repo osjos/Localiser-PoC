@@ -38,18 +38,18 @@ export function UnifiedSearch({
     return () => document.removeEventListener("keydown", down);
   }, []);
 
-  const filteredStores = stores.filter(
+  const filteredStores = stores?.filter(
     (store) =>
       store.name.toLowerCase().includes(search.toLowerCase()) ||
       store.city.toLowerCase().includes(search.toLowerCase())
-  );
+  ) || [];
 
-  const filteredProducts = products.filter(
+  const filteredProducts = products?.filter(
     (product) =>
       product.name.toLowerCase().includes(search.toLowerCase()) ||
       product.articleNumber.toString().includes(search.toLowerCase()) ||
       (product.category?.toLowerCase() || "").includes(search.toLowerCase())
-  );
+  ) || [];
 
   return (
     <>
@@ -64,7 +64,7 @@ export function UnifiedSearch({
       <CommandDialog 
         open={open} 
         onOpenChange={setOpen}
-        className="z-[9999]" // Add a high z-index to ensure it's above the map
+        className="z-[9999]"
       >
         <CommandInput 
           placeholder="Search stores and products..."
