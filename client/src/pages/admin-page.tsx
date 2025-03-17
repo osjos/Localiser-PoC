@@ -17,9 +17,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, LogOut, Store as StoreIcon } from "lucide-react";
+import { Loader2, LogOut, Store as StoreIcon, ChevronDown } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { ExcelUpload } from "@/components/ui/excel-upload";
@@ -112,37 +118,69 @@ export default function AdminPage() {
                   <Button>Add Store</Button>
                   <ExcelUpload />
                 </div>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Location</TableHead>
-                      <TableHead>Phone</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {stores?.map((store) => (
-                      <TableRow key={store.id}>
-                        <TableCell className="font-medium">{store.name}</TableCell>
-                        <TableCell>
-                          {store.city}, {store.streetAddress}
-                        </TableCell>
-                        <TableCell>{store.phone}</TableCell>
-                        <TableCell>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => deleteStoreMutation.mutate(store.id)}
-                            disabled={deleteStoreMutation.isPending}
-                          >
-                            Delete
-                          </Button>
-                        </TableCell>
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Location</TableHead>
+                        <TableHead>Phone</TableHead>
+                        <TableHead>Actions</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {stores?.map((store) => (
+                        <TableRow key={store.id} className="group">
+                          <TableCell colSpan={4} className="p-0">
+                            <Accordion type="single" collapsible>
+                              <AccordionItem value={store.id.toString()} className="border-0">
+                                <AccordionTrigger className="px-4 py-3 hover:no-underline">
+                                  <div className="flex flex-1 items-center">
+                                    <div className="w-1/4">{store.name}</div>
+                                    <div className="w-1/4">{store.city}, {store.streetAddress}</div>
+                                    <div className="w-1/4">{store.phone}</div>
+                                    <div className="w-1/4 flex justify-end">
+                                      <Button
+                                        variant="destructive"
+                                        size="sm"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          deleteStoreMutation.mutate(store.id);
+                                        }}
+                                        disabled={deleteStoreMutation.isPending}
+                                      >
+                                        Delete
+                                      </Button>
+                                    </div>
+                                  </div>
+                                </AccordionTrigger>
+                                <AccordionContent className="px-4 py-2 bg-muted/50">
+                                  <div className="grid grid-cols-2 gap-4">
+                                    <div>
+                                      <h4 className="font-medium mb-2">Store Details</h4>
+                                      <div className="space-y-1 text-sm">
+                                        <p><strong>Full Address:</strong> {store.streetAddress}, {store.postalCode} {store.city}</p>
+                                        <p><strong>Opening Hours:</strong> {store.openingHours}</p>
+                                        <p><strong>Chain Affiliation:</strong> {store.chainAffiliation || 'Independent'}</p>
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <h4 className="font-medium mb-2">Location</h4>
+                                      <div className="space-y-1 text-sm">
+                                        <p><strong>Latitude:</strong> {store.latitude}</p>
+                                        <p><strong>Longitude:</strong> {store.longitude}</p>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </AccordionContent>
+                              </AccordionItem>
+                            </Accordion>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
               </TabsContent>
 
               <TabsContent value="products" className="space-y-4">
