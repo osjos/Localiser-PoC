@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, LogOut, Store as StoreIcon } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Link } from "wouter";
+import { ExcelUpload } from "@/components/ui/excel-upload";
 
 export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
@@ -65,9 +66,9 @@ export default function AdminPage() {
       <header className="border-b">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <img 
-              src="/lokaliser-logo.png" 
-              alt="Lokaliser" 
+            <img
+              src="/lokaliser-logo.png"
+              alt="Lokaliser"
               className="h-8"
             />
           </div>
@@ -107,7 +108,10 @@ export default function AdminPage() {
               </TabsList>
 
               <TabsContent value="stores" className="space-y-4">
-                <Button>Add Store</Button>
+                <div className="flex justify-between items-center">
+                  <Button>Add Store</Button>
+                  <ExcelUpload />
+                </div>
                 <Table>
                   <TableHeader>
                     <TableRow>

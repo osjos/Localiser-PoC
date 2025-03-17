@@ -2,6 +2,15 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
+import multer from "multer";
+import xlsx from "xlsx";
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
@@ -10,6 +19,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/stores", async (_req, res) => {
     const stores = await storage.getStores();
     res.json(stores);
+  });
+
+  app.post("/api/stores/upload", upload.single('file'), async (req, res) => {
+    if (!req.user?.isAdmin) return res.sendStatus(403);
+    if (!req.file) return res.status(400).send("No file uploaded");
+
+    try {
+      const workbook = xlsx.read(req.file.buffer);
+      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+      const data = xlsx.utils.sheet_to_json(worksheet);
+
+      let imported = 0;
+      for (const row of data) {
+        const store = {
+          name: row.Name,
+          streetAddress: row["Street Address"],
+          postalCode: row["Postal Code"],
+          city: row.City,
+          phone: row["Phone Number"],
+          openingHours: row["Opening Hours"],
+          latitude: parseFloat(row.Latitude),
+          longitude: parseFloat(row.Longitude),
+          chainAffiliation: row["Chain Affiliation"] || null,
+        };
+
+        await storage.createStore(store);
+        imported++;
+      }
+
+      res.json({ imported });
+    } catch (error) {
+      console.error('Excel upload error:', error);
+      res.status(400).send("Failed to process Excel file. Please check the format.");
+    }
   });
 
   app.post("/api/stores", async (req, res) => {
