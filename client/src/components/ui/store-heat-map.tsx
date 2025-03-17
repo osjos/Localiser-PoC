@@ -1,0 +1,113 @@
+import { useState, useEffect, useMemo } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { Store, Inventory } from '@shared/schema';
+import 'leaflet/dist/leaflet.css';
+import L from 'leaflet';
+import 'leaflet.heat';
+
+// Fix for default marker icons in React-Leaflet
+delete (L.Icon.Default.prototype as any)._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
+  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+});
+
+// Center coordinates for Sweden
+const SWEDEN_CENTER = {
+  lat: 62.0,
+  lng: 15.0,
+};
+
+interface StoreHeatMapProps {
+  stores: Store[];
+  className?: string;
+}
+
+function HeatmapLayer({ stores }: { stores: Store[] }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!map || !stores.length) return;
+
+    // Generate heat map data points
+    const points = stores.map(store => {
+      // Mock inventory levels for now - will be replaced with real data
+      const mockInventoryLevel = Math.random(); // 0 to 1
+      return [
+        store.latitude,
+        store.longitude,
+        mockInventoryLevel // intensity
+      ];
+    });
+
+    // Create and add heat layer
+    const heatLayer = (L as any).heatLayer(points, {
+      radius: 25,
+      blur: 15,
+      maxZoom: 10,
+      gradient: {
+        0.4: 'blue',    // low stock
+        0.6: 'yellow',  // medium stock
+        0.8: 'red'      // high stock
+      }
+    });
+
+    heatLayer.addTo(map);
+
+    return () => {
+      map.removeLayer(heatLayer);
+    };
+  }, [map, stores]);
+
+  return null;
+}
+
+export function StoreHeatMap({ stores, className = "" }: StoreHeatMapProps) {
+  return (
+    <div className={`w-full h-[500px] rounded-lg overflow-hidden ${className}`}>
+      <MapContainer
+        center={[SWEDEN_CENTER.lat, SWEDEN_CENTER.lng]}
+        zoom={5}
+        style={{ height: "100%", width: "100%" }}
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        <HeatmapLayer stores={stores} />
+        {stores.map((store) => (
+          <Marker
+            key={store.id}
+            position={[store.latitude, store.longitude]}
+          >
+            <Popup>
+              <div className="p-2">
+                <h3 className="font-bold">{store.name}</h3>
+                <p className="text-sm">{store.streetAddress}</p>
+                <p className="text-sm">{store.city}</p>
+                <div className="mt-2">
+                  <p className="text-xs font-semibold">Inventory Status:</p>
+                  <div className="space-y-1 mt-1">
+                    <div className="flex items-center gap-2">
+                      <span className="w-3 h-3 rounded-full bg-green-500"></span>
+                      <span className="text-xs">In Store</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-3 h-3 rounded-full bg-blue-500"></span>
+                      <span className="text-xs">In Warehouse</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-3 h-3 rounded-full bg-red-500"></span>
+                      <span className="text-xs">Not In Stock</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+      </MapContainer>
+    </div>
+  );
+}

@@ -23,6 +23,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Store as StoreIcon, Package } from "lucide-react";
 import { StoreMap } from "@/components/ui/store-map";
+import { StoreHeatMap } from "@/components/ui/store-heat-map";
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -106,7 +107,7 @@ export default function HomePage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <StoreMap stores={stores} />
+                <StoreHeatMap stores={stores} />
               </CardContent>
             </Card>
           )}
