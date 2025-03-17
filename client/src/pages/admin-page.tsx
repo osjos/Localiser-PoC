@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Store, Product, Inventory } from "@shared/schema";
@@ -25,12 +26,11 @@ import {
 } from "@/components/ui/accordion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, LogOut, Store as StoreIcon, ChevronDown } from "lucide-react";
+import { Loader2, LogOut, Store as StoreIcon, Package } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { ExcelUpload } from "@/components/ui/excel-upload";
-import {ProductExcelUpload} from "@/components/ui/product-excel-upload"; // Assuming this component exists
-
+import {ProductExcelUpload} from "@/components/ui/product-excel-upload";
 
 export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
@@ -207,11 +207,11 @@ export default function AdminPage() {
                           <TableCell className="font-medium">{product.name}</TableCell>
                           <TableCell>
                             {product.imageUrl && (
-                              <div className="relative w-12 h-12">
+                              <div className="relative w-24 h-24">
                                 <img 
                                   src={product.imageUrl} 
                                   alt={product.name}
-                                  className="w-full h-full object-contain rounded"
+                                  className="w-full h-full object-cover rounded"
                                   onError={(e) => {
                                     const target = e.target as HTMLImageElement;
                                     target.src = "https://placehold.co/400x400?text=No+Image";
@@ -219,6 +219,7 @@ export default function AdminPage() {
                                 />
                               </div>
                             )}
+                            {!product.imageUrl && <div>No Image Available</div>}
                           </TableCell>
                           <TableCell>
                             <Button
