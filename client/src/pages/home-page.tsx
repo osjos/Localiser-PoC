@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Store, Product, Inventory } from "@shared/schema";
+import { Link } from "wouter";
 import {
   Card,
   CardContent,
@@ -10,8 +12,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
-import { Link } from "wouter";
 import {
   Table,
   TableBody,
@@ -29,7 +29,16 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
+} from "@/components/ui/select";
+
+// Mock function to get consistent inventory status based on store and product IDs
+export function getMockInventoryStatus(storeId: number, productId: number): "in_store" | "in_warehouse" | "not_in_stock" {
+  // Use a deterministic approach based on store and product IDs
+  const sum = storeId + productId;
+  if (sum % 3 === 0) return "in_store";
+  if (sum % 3 === 1) return "in_warehouse";
+  return "not_in_stock";
+}
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -113,8 +122,8 @@ export default function HomePage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <Select 
-                value={selectedProduct?.id?.toString() || ""} 
+              <Select
+                value={selectedProduct?.id?.toString() || ""}
                 onValueChange={(value) => {
                   const product = products?.find(p => p.id.toString() === value);
                   setSelectedProduct(product || null);
@@ -203,8 +212,7 @@ export default function HomePage() {
                               </TableCell>
                               <TableCell>{selectedProduct.category}</TableCell>
                               <TableCell>
-                                {/* For now, showing mock status - will be replaced with actual inventory data */}
-                                {getInventoryStatus("in_store")}
+                                {getInventoryStatus(getMockInventoryStatus(store.id, selectedProduct.id))}
                               </TableCell>
                             </TableRow>
                           </TableBody>

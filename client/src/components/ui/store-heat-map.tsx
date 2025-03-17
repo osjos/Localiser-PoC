@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { Store, Product } from '@shared/schema';
+import { getMockInventoryStatus } from '@/pages/home-page';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
@@ -23,15 +24,6 @@ interface StoreHeatMapProps {
   stores: Store[];
   product: Product;
   className?: string;
-}
-
-// Mock function to get consistent inventory status based on store and product IDs
-function getMockInventoryStatus(storeId: number, productId: number): "in_store" | "in_warehouse" | "not_in_stock" {
-  // Use a deterministic approach based on store and product IDs
-  const sum = storeId + productId;
-  if (sum % 3 === 0) return "in_store";
-  if (sum % 3 === 1) return "in_warehouse";
-  return "not_in_stock";
 }
 
 function HeatmapLayer({ stores, product }: { stores: Store[]; product: Product }) {
