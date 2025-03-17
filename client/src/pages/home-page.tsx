@@ -73,9 +73,13 @@ export default function HomePage() {
               className="h-8"
             />
           </div>
-          {user?.isAdmin && (
+          {user?.isAdmin ? (
             <Link href="/admin">
               <Button variant="outline">Admin Dashboard</Button>
+            </Link>
+          ) : (
+            <Link href="/auth">
+              <Button variant="outline">Login</Button>
             </Link>
           )}
         </div>
