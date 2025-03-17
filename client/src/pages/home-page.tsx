@@ -57,6 +57,12 @@ export default function HomePage() {
     }
   };
 
+  const filteredStores = stores?.filter(
+    (store) =>
+      (store.name?.toLowerCase() || "").includes(storeSearch.toLowerCase()) ||
+      (store.city?.toLowerCase() || "").includes(storeSearch.toLowerCase())
+  );
+
   if (loadingStores || loadingProducts) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -64,12 +70,6 @@ export default function HomePage() {
       </div>
     );
   }
-
-  const filteredStores = stores?.filter(
-    (store) =>
-      store.name.toLowerCase().includes(storeSearch.toLowerCase()) ||
-      store.city.toLowerCase().includes(storeSearch.toLowerCase())
-  );
 
   return (
     <div className="min-h-screen bg-background">
