@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Store as StoreIcon, Package } from "lucide-react";
+import { StoreMap } from "@/components/ui/store-map";
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -67,9 +68,9 @@ export default function HomePage() {
       <header className="border-b">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <img 
-              src="/lokaliser-logo.png" 
-              alt="Lokaliser" 
+            <img
+              src="/lokaliser-logo.png"
+              alt="Lokaliser"
               className="h-8"
             />
           </div>
@@ -95,6 +96,20 @@ export default function HomePage() {
               Search for stores and check product availability across Sweden
             </p>
           </div>
+
+          {stores && stores.length > 0 && (
+            <Card className="mb-8">
+              <CardHeader>
+                <CardTitle>Store Locations</CardTitle>
+                <CardDescription>
+                  View all store locations and inventory levels
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <StoreMap stores={stores} />
+              </CardContent>
+            </Card>
+          )}
 
           <Card>
             <CardHeader>
