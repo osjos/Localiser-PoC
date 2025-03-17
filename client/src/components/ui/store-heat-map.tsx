@@ -70,7 +70,7 @@ function HeatmapLayer({ stores, product }: { stores: Store[]; product: Product }
 
 export function StoreHeatMap({ stores, product, className = "" }: StoreHeatMapProps) {
   return (
-    <div className={`w-full h-[500px] rounded-lg overflow-hidden ${className}`}>
+    <div className={`w-full h-[500px] rounded-lg overflow-hidden relative ${className}`} style={{ zIndex: 0 }}>
       <MapContainer
         center={[SWEDEN_CENTER.lat, SWEDEN_CENTER.lng]}
         zoom={5}
