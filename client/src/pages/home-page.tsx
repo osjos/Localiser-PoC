@@ -1,0 +1,163 @@
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { Store, Product, Inventory } from "@shared/schema";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { Link } from "wouter";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, Store as StoreIcon, Package } from "lucide-react";
+
+export default function HomePage() {
+  const { user } = useAuth();
+  const [search, setSearch] = useState("");
+
+  const { data: stores, isLoading: loadingStores } = useQuery<Store[]>({
+    queryKey: ["/api/stores"],
+  });
+
+  const { data: products, isLoading: loadingProducts } = useQuery<Product[]>({
+    queryKey: ["/api/products"],
+  });
+
+  const getInventoryStatus = (status: string) => {
+    switch (status) {
+      case "in_stock":
+        return <Badge className="bg-green-500">In Stock</Badge>;
+      case "low_stock":
+        return <Badge variant="warning">Low Stock</Badge>;
+      case "out_of_stock":
+        return <Badge variant="destructive">Out of Stock</Badge>;
+      default:
+        return null;
+    }
+  };
+
+  if (loadingStores || loadingProducts) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-border" />
+      </div>
+    );
+  }
+
+  const filteredStores = stores?.filter(
+    (store) =>
+      store.name.toLowerCase().includes(search.toLowerCase()) ||
+      store.city.toLowerCase().includes(search.toLowerCase())
+  );
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b">
+        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <StoreIcon className="h-6 w-6" />
+            <h1 className="text-xl font-bold">Lokaliser</h1>
+          </div>
+          {user?.isAdmin && (
+            <Link href="/admin">
+              <Button variant="outline">Admin Dashboard</Button>
+            </Link>
+          )}
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-8">
+        <div className="max-w-2xl mx-auto space-y-8">
+          <div className="space-y-4">
+            <h2 className="text-3xl font-bold text-center">
+              Find Construction Materials
+            </h2>
+            <p className="text-muted-foreground text-center">
+              Search for stores and check product availability across Sweden
+            </p>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Store Search</CardTitle>
+              <CardDescription>
+                Find stores by name or city
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Input
+                placeholder="Search stores..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </CardContent>
+          </Card>
+
+          <div className="space-y-4">
+            {filteredStores?.map((store) => (
+              <Card key={store.id}>
+                <CardHeader>
+                  <CardTitle>{store.name}</CardTitle>
+                  <CardDescription>{store.city}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div>
+                      <p className="text-sm text-muted-foreground">
+                        {store.streetAddress}, {store.postalCode}
+                      </p>
+                      <p className="text-sm">
+                        <strong>Opening Hours:</strong> {store.openingHours}
+                      </p>
+                      <p className="text-sm">
+                        <strong>Phone:</strong> {store.phone}
+                      </p>
+                    </div>
+
+                    <div>
+                      <h4 className="font-medium mb-2">Available Products</h4>
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Product</TableHead>
+                            <TableHead>Category</TableHead>
+                            <TableHead>Status</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {products?.map((product) => (
+                            <TableRow key={product.id}>
+                              <TableCell className="font-medium">
+                                {product.name}
+                              </TableCell>
+                              <TableCell>{product.category}</TableCell>
+                              <TableCell>
+                                {getInventoryStatus("in_stock")}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
