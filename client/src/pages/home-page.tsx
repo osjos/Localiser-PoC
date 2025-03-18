@@ -19,6 +19,19 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 
+// Add the mock function back at the top of the file
+export function getMockInventoryStatus(storeId: number, productId: number): "in_store" | "in_warehouse" | "not_in_stock" {
+  // Use a deterministic approach based on store and product IDs
+  const sum = storeId + productId;
+  if (sum % 3 === 0) return "in_store";
+  if (sum % 3 === 1) return "in_warehouse";
+  return "not_in_stock";
+}
+
+const hasProductAvailable = (store: Store, product: Product): boolean => {
+  return getMockInventoryStatus(store.id, product.id) !== "not_in_stock";
+};
+
 // Update the getInventoryStatus function to use real data
 const getInventoryStatus = (status: string | undefined) => {
   switch (status) {
@@ -78,16 +91,9 @@ export default function HomePage() {
     enabled: !!selectedProduct,
   });
 
-  const hasProductAvailable = (store: Store, product: Product): boolean => {
-    if (!productInventory) return false;
-    const storeInventory = productInventory.find(inv => inv.store.id === store.id);
-    return storeInventory?.inventory.status !== "not_in_stock";
-  };
 
   const getStoreInventoryStatus = (store: Store, product: Product) => {
-    if (!productInventory) return "not_in_stock";
-    const storeInventory = productInventory.find(inv => inv.store.id === store.id);
-    return storeInventory?.inventory.status || "not_in_stock";
+    return getMockInventoryStatus(store.id, product.id);
   };
 
   if (loadingStores || loadingProducts) {
