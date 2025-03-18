@@ -159,29 +159,28 @@ export default function HomePage() {
                     {selectedProduct && (
                       <div>
                         <h4 className="font-medium mb-2">Selected Product Availability</h4>
-                        <div className="grid md:grid-cols-2 gap-4 mb-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                           <div className="space-y-2">
                             {selectedProduct.imageUrl ? (
-                              <div className="relative w-full aspect-square">
+                              <div className="relative w-full h-48">
                                 <img 
                                   src={selectedProduct.imageUrl} 
                                   alt={selectedProduct.name}
-                                  className="w-full h-full object-cover rounded-lg border"
+                                  className="w-full h-full object-contain rounded-lg border bg-white p-2"
                                   onError={(e) => {
-                                    console.log('Image failed to load:', selectedProduct.imageUrl);
                                     const target = e.target as HTMLImageElement;
-                                    target.src = "https://placehold.co/400x400?text=No+Image";
+                                    target.src = "/placeholder.png";
                                   }}
                                 />
                               </div>
                             ) : (
-                              <div className="w-full aspect-square bg-muted rounded-lg border flex items-center justify-center">
+                              <div className="w-full h-48 bg-muted rounded-lg border flex items-center justify-center">
                                 <span className="text-muted-foreground">No image available</span>
                               </div>
                             )}
-                            {selectedProduct.specifications && (
+                            {selectedProduct.description && (
                               <p className="text-sm text-muted-foreground">
-                                {selectedProduct.specifications}
+                                {selectedProduct.description}
                               </p>
                             )}
                           </div>
