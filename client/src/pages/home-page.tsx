@@ -160,30 +160,6 @@ export default function HomePage() {
                       <div>
                         <h4 className="font-medium mb-2">Selected Product Availability</h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                          <div className="space-y-2">
-                            {selectedProduct.imageUrl ? (
-                              <div className="relative w-32 h-32">
-                                <img 
-                                  src={selectedProduct.imageUrl} 
-                                  alt={selectedProduct.name}
-                                  className="w-full h-full object-contain rounded-lg border bg-white p-2"
-                                  onError={(e) => {
-                                    const target = e.target as HTMLImageElement;
-                                    target.src = "/placeholder.png";
-                                  }}
-                                />
-                              </div>
-                            ) : (
-                              <div className="w-32 h-32 bg-muted rounded-lg border flex items-center justify-center">
-                                <span className="text-muted-foreground">No image available</span>
-                              </div>
-                            )}
-                            {selectedProduct.description && (
-                              <p className="text-sm text-muted-foreground">
-                                {selectedProduct.description}
-                              </p>
-                            )}
-                          </div>
                           <div>
                             <Table>
                               <TableHeader>
@@ -205,6 +181,24 @@ export default function HomePage() {
                                 </TableRow>
                               </TableBody>
                             </Table>
+                            {selectedProduct.description && (
+                              <p className="text-sm text-muted-foreground mt-2">
+                                {selectedProduct.description}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex justify-center items-start">
+                            {selectedProduct.imageUrl ? (
+                              <img 
+                                src={selectedProduct.imageUrl} 
+                                alt={selectedProduct.name}
+                                className="w-32 h-32 object-contain rounded-lg border bg-white p-2"
+                              />
+                            ) : (
+                              <div className="w-32 h-32 bg-muted rounded-lg border flex items-center justify-center">
+                                <span className="text-muted-foreground text-sm">No image</span>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
