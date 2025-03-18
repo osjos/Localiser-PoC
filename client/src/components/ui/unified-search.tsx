@@ -45,12 +45,6 @@ export function UnifiedSearch({
   const filteredStores = stores?.filter((store) => {
     const matchesSearch = store.name.toLowerCase().includes(search.toLowerCase()) ||
                          store.city.toLowerCase().includes(search.toLowerCase());
-
-    // If a product is selected, only show stores that have the product available
-    if (selectedProduct) {
-      return matchesSearch && hasProductAvailable(store, selectedProduct);
-    }
-
     return matchesSearch;
   }) || [];
 
@@ -71,62 +65,67 @@ export function UnifiedSearch({
         <Search className="mr-2 h-4 w-4" />
         <span>Search stores and products... (⌘K)</span>
       </Button>
-      <div className="relative" style={{ zIndex: 9999 }}>
-        <CommandDialog 
-          open={open} 
-          onOpenChange={setOpen}
-          className="fixed inset-0 z-[9999] bg-background/80 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
-        >
-          <CommandInput 
-            placeholder="Search stores and products..."
-            value={search}
-            onValueChange={setSearch}
-          />
-          <CommandList>
-            <CommandEmpty>No results found.</CommandEmpty>
-            {filteredProducts.length > 0 && (
-              <CommandGroup heading="Products">
-                {filteredProducts.map((product) => (
-                  <CommandItem
-                    key={product.id}
-                    onSelect={() => {
-                      onProductSelect(product);
-                      setOpen(false);
-                      setSearch("");
-                    }}
-                  >
-                    <span>{product.name}</span>
-                    {product.category && (
-                      <span className="ml-2 text-muted-foreground">
-                        in {product.category}
-                      </span>
-                    )}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-            {filteredStores.length > 0 && (
-              <CommandGroup heading="Stores">
-                {filteredStores.map((store) => (
-                  <CommandItem
-                    key={store.id}
-                    onSelect={() => {
-                      onStoreSelect(store);
-                      setOpen(false);
-                      setSearch("");
-                    }}
-                  >
-                    <span>{store.name}</span>
-                    <span className="ml-2 text-muted-foreground">
-                      in {store.city}
-                    </span>
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
-          </CommandList>
-        </CommandDialog>
-      </div>
+      <CommandDialog 
+        open={open} 
+        onOpenChange={setOpen}
+        className="fixed inset-0 z-[9999] bg-background/80 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+      >
+        <div className="fixed inset-0 z-[9999] overflow-y-auto">
+          <div className="flex min-h-full items-center justify-center p-4">
+            <div className="w-full max-w-xl rounded-lg bg-background shadow-xl">
+              <CommandInput 
+                placeholder="Search stores and products..."
+                value={search}
+                onValueChange={setSearch}
+                className="border-none focus:ring-0"
+              />
+              <CommandList className="max-h-[300px] overflow-y-auto">
+                <CommandEmpty>No results found.</CommandEmpty>
+                {filteredProducts.length > 0 && (
+                  <CommandGroup heading="Products">
+                    {filteredProducts.map((product) => (
+                      <CommandItem
+                        key={product.id}
+                        onSelect={() => {
+                          onProductSelect(product);
+                          setOpen(false);
+                          setSearch("");
+                        }}
+                      >
+                        <span>{product.name}</span>
+                        {product.category && (
+                          <span className="ml-2 text-muted-foreground">
+                            in {product.category}
+                          </span>
+                        )}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+                {filteredStores.length > 0 && (
+                  <CommandGroup heading="Stores">
+                    {filteredStores.map((store) => (
+                      <CommandItem
+                        key={store.id}
+                        onSelect={() => {
+                          onStoreSelect(store);
+                          setOpen(false);
+                          setSearch("");
+                        }}
+                      >
+                        <span>{store.name}</span>
+                        <span className="ml-2 text-muted-foreground">
+                          in {store.city}
+                        </span>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+              </CommandList>
+            </div>
+          </div>
+        </div>
+      </CommandDialog>
     </>
   );
 }
