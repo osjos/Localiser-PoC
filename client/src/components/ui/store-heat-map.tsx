@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { Store, Product } from '@shared/schema';
 import { getMockInventoryStatus } from '@/pages/home-page';
-import { hasProductAvailable, getStoreIcon } from '@/lib/utils';
+import { hasProductAvailable, getStoreLogo } from '@/lib/utils'; // Assuming getStoreLogo is the new function
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
@@ -117,8 +117,8 @@ export function StoreHeatMap({ stores, product, selectedStore, className = "" }:
                 <div className="p-2">
                   <div className="flex items-center gap-2 mb-2">
                     {(() => {
-                      const Icon = getStoreIcon(store.chainAffiliation);
-                      return <Icon className="h-5 w-5 text-muted-foreground" />;
+                      const LogoComponent = getStoreLogo(store.chainAffiliation);
+                      return <LogoComponent className="h-5 w-5" />;
                     })()}
                     <h3 className="font-bold">{store.name}</h3>
                   </div>

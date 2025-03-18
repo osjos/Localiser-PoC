@@ -23,7 +23,9 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
 import { StoreHeatMap } from "@/components/ui/store-heat-map";
 import { UnifiedSearch } from "@/components/ui/unified-search";
-import { getStoreIcon } from "@/lib/utils";
+// import { getStoreIcon } from "@/lib/utils";  // This line is removed
+import { getStoreLogo } from "@/lib/utils"; // This line is added
+
 
 // Mock function to get consistent inventory status based on store and product IDs
 export function getMockInventoryStatus(storeId: number, productId: number): "in_store" | "in_warehouse" | "not_in_stock" {
@@ -150,8 +152,8 @@ export default function HomePage() {
                 <CardHeader>
                   <div className="flex items-center gap-2">
                     {(() => {
-                      const Icon = getStoreIcon(selectedStore.chainAffiliation);
-                      return <Icon className="h-5 w-5 text-muted-foreground" />;
+                      const LogoComponent = getStoreLogo(selectedStore.chainAffiliation);
+                      return <LogoComponent className="h-5 w-5" />;
                     })()}
                     <div>
                       <CardTitle>{selectedStore.name}</CardTitle>
@@ -208,8 +210,8 @@ export default function HomePage() {
                     <CardHeader>
                       <div className="flex items-center gap-2">
                         {(() => {
-                          const Icon = getStoreIcon(store.chainAffiliation);
-                          return <Icon className="h-5 w-5 text-muted-foreground" />;
+                          const LogoComponent = getStoreLogo(store.chainAffiliation);
+                          return <LogoComponent className="h-5 w-5" />;
                         })()}
                         <div>
                           <CardTitle>{store.name}</CardTitle>
