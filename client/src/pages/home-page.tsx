@@ -18,6 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { X } from "lucide-react"; // Add this import for the X icon
 
 // Add the mock function back at the top of the file
 export function getMockInventoryStatus(storeId: number, productId: number): "in_store" | "in_warehouse" | "not_in_stock" {
@@ -171,15 +172,25 @@ export default function HomePage() {
             {selectedStore ? (
               <Card key={selectedStore.id}>
                 <CardHeader>
-                  <div className="flex items-center gap-4">
-                    {(() => {
-                      const LogoComponent = getStoreLogo(selectedStore.chainAffiliation);
-                      return <LogoComponent className="h-12 w-12 p-1" />;
-                    })()}
-                    <div>
-                      <CardTitle>{selectedStore.name}</CardTitle>
-                      <CardDescription>{selectedStore.city}</CardDescription>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      {(() => {
+                        const LogoComponent = getStoreLogo(selectedStore.chainAffiliation);
+                        return <LogoComponent className="h-12 w-12 p-1" />;
+                      })()}
+                      <div>
+                        <CardTitle>{selectedStore.name}</CardTitle>
+                        <CardDescription>{selectedStore.city}</CardDescription>
+                      </div>
                     </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setSelectedStore(null)}
+                      title="Show all stores"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
                   </div>
                 </CardHeader>
                 <CardContent>
