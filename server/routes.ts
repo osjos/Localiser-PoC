@@ -162,6 +162,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(inventory);
   });
 
+  // Add these routes after the existing inventory routes
+  app.post("/api/inventory/bulk", async (req, res) => {
+    if (!req.user?.isAdmin) return res.sendStatus(403);
+
+    try {
+      const updates = req.body.updates;
+      const results = [];
+
+      for (const update of updates) {
+        const inventory = await storage.createInventory({
+          storeId: update.storeId,
+          productId: update.productId,
+          stockLevel: update.stockLevel || 0,
+          status: update.status,
+          lastUpdated: new Date(),
+        });
+        results.push(inventory);
+      }
+
+      res.status(201).json(results);
+    } catch (error) {
+      console.error('Bulk inventory update error:', error);
+      res.status(400).send("Failed to update inventory");
+    }
+  });
+
+  // Get inventory for a specific product across all stores
+  app.get("/api/inventory/product/:productId", async (req, res) => {
+    const { productId } = req.params;
+    try {
+      const stores = await storage.getStores();
+      const results = [];
+
+      for (const store of stores) {
+        const [inventory] = await storage.getInventoryByProductAndStore(
+          parseInt(productId),
+          store.id
+        );
+
+        results.push({
+          store,
+          inventory: inventory || {
+            storeId: store.id,
+            productId: parseInt(productId),
+            stockLevel: 0,
+            status: "not_in_stock",
+            lastUpdated: new Date(),
+          },
+        });
+      }
+
+      res.json(results);
+    } catch (error) {
+      console.error('Product inventory fetch error:', error);
+      res.status(500).send("Failed to fetch inventory");
+    }
+  });
+
   app.post("/api/store/:id/logo", upload.single('file'), async (req, res) => {
     if (!req.user?.isAdmin) return res.sendStatus(403);
     if (!req.file) return res.status(400).send("No file uploaded");

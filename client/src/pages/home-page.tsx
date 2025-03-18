@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import { Store, Product } from "@shared/schema";
+import { Store, Product, Inventory } from "@shared/schema";
 import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,20 +19,19 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 
-// Mock function to get consistent inventory status based on store and product IDs
-export function getMockInventoryStatus(storeId: number, productId: number): "in_store" | "in_warehouse" | "not_in_stock" {
-  // Use a deterministic approach based on store and product IDs
-  const sum = storeId + productId;
-  if (sum % 3 === 0) return "in_store";
-  if (sum % 3 === 1) return "in_warehouse";
-  return "not_in_stock";
-}
-
-const hasProductAvailable = (store: Store, product: Product): boolean => {
-  return getMockInventoryStatus(store.id, product.id) !== "not_in_stock";
+// Update the getInventoryStatus function to use real data
+const getInventoryStatus = (status: string | undefined) => {
+  switch (status) {
+    case "in_store":
+      return <Badge className="bg-green-500">In Stock</Badge>;
+    case "in_warehouse":
+      return <Badge variant="outline" className="border-blue-500 text-blue-500">Order</Badge>;
+    case "not_in_stock":
+    default:
+      return <Badge variant="destructive">N/A</Badge>;
+  }
 };
 
-// Add this function near the top with other utility functions
 const ProductImage = ({ product }: { product: Product }) => {
   return (
     <div className="relative w-full h-28">
@@ -52,7 +51,7 @@ const ProductImage = ({ product }: { product: Product }) => {
           if (!target.src.startsWith(window.location.origin)) {
             target.src = `${window.location.origin}${product.imageUrl}`;
           } else {
-            target.src = "/placeholder.png";
+            target.src = "https://placehold.co/400x400?text=No+Image";
           }
         }}
       />
@@ -73,17 +72,22 @@ export default function HomePage() {
     queryKey: ["/api/products"],
   });
 
-  const getInventoryStatus = (status: string) => {
-    switch (status) {
-      case "in_store":
-        return <Badge className="bg-green-500">In Stock</Badge>;
-      case "in_warehouse":
-        return <Badge variant="outline" className="border-blue-500 text-blue-500">Order</Badge>;
-      case "not_in_stock":
-        return <Badge variant="destructive">N/A</Badge>;
-      default:
-        return null;
-    }
+  // Add query for product inventory when a product is selected
+  const { data: productInventory } = useQuery({
+    queryKey: ["/api/inventory/product", selectedProduct?.id],
+    enabled: !!selectedProduct,
+  });
+
+  const hasProductAvailable = (store: Store, product: Product): boolean => {
+    if (!productInventory) return false;
+    const storeInventory = productInventory.find(inv => inv.store.id === store.id);
+    return storeInventory?.inventory.status !== "not_in_stock";
+  };
+
+  const getStoreInventoryStatus = (store: Store, product: Product) => {
+    if (!productInventory) return "not_in_stock";
+    const storeInventory = productInventory.find(inv => inv.store.id === store.id);
+    return storeInventory?.inventory.status || "not_in_stock";
   };
 
   if (loadingStores || loadingProducts) {
@@ -151,6 +155,7 @@ export default function HomePage() {
                   stores={stores}
                   product={selectedProduct}
                   selectedStore={selectedStore}
+                  productInventory={productInventory}
                 />
               </CardContent>
             </Card>
@@ -218,7 +223,7 @@ export default function HomePage() {
                                   </TableCell>
                                   <TableCell>{selectedProduct.category}</TableCell>
                                   <TableCell>
-                                    {getInventoryStatus(getMockInventoryStatus(selectedStore.id, selectedProduct.id))}
+                                    {getInventoryStatus(getStoreInventoryStatus(selectedStore, selectedProduct))}
                                   </TableCell>
                                 </TableRow>
                               </TableBody>
@@ -298,7 +303,7 @@ export default function HomePage() {
                                       </TableCell>
                                       <TableCell>{selectedProduct.category}</TableCell>
                                       <TableCell>
-                                        {getInventoryStatus(getMockInventoryStatus(store.id, selectedProduct.id))}
+                                        {getInventoryStatus(getStoreInventoryStatus(store, selectedProduct))}
                                       </TableCell>
                                     </TableRow>
                                   </TableBody>

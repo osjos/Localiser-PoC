@@ -32,6 +32,7 @@ export interface IStorage {
   getInventory(storeId: number): Promise<Inventory[]>;
   updateInventory(id: number, inventory: Partial<Inventory>): Promise<Inventory>;
   createInventory(inventory: InsertInventory): Promise<Inventory>;
+  getInventoryByProductAndStore(productId: number, storeId: number): Promise<Inventory[]>;
 
   sessionStore: session.SessionStore;
 }
@@ -141,6 +142,14 @@ export class DatabaseStorage implements IStorage {
       .returning();
     if (!updated) throw new Error("Inventory not found");
     return updated;
+  }
+
+  async getInventoryByProductAndStore(productId: number, storeId: number): Promise<Inventory[]> {
+    return await db
+      .select()
+      .from(inventory)
+      .where(eq(inventory.productId, productId))
+      .where(eq(inventory.storeId, storeId));
   }
 }
 

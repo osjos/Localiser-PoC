@@ -19,6 +19,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Accordion,
   AccordionContent,
   AccordionItem,
@@ -33,8 +40,24 @@ import { ExcelUpload } from "@/components/ui/excel-upload";
 import { ProductExcelUpload } from "@/components/ui/product-excel-upload";
 import { StoreLogoUpload } from "@/components/ui/store-logo-upload";
 
+const getStockStatusBadge = (status: string) => {
+  switch (status) {
+    case "in_store":
+      return <Badge className="bg-green-500">In Stock</Badge>;
+    case "in_warehouse":
+      return <Badge variant="outline" className="border-blue-500 text-blue-500">Order</Badge>;
+    case "not_in_stock":
+      return <Badge variant="destructive">N/A</Badge>;
+    default:
+      return <Badge variant="secondary">Unknown</Badge>;
+  }
+};
+
 export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
+  const [selectedStore, setSelectedStore] = useState<number | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<number | null>(null);
+  const [selectedStatus, setSelectedStatus] = useState<string>("not_in_stock");
 
   const { data: stores, isLoading: loadingStores } = useQuery<Store[]>({
     queryKey: ["/api/stores"],
@@ -62,17 +85,32 @@ export default function AdminPage() {
     },
   });
 
-  const getStockStatusBadge = (status: string) => {
-    switch (status) {
-      case "in_store":
-        return <Badge className="bg-green-500">In Store</Badge>;
-      case "in_warehouse":
-        return <Badge variant="outline" className="border-blue-500 text-blue-500">In Warehouse</Badge>;
-      case "not_in_stock":
-        return <Badge variant="destructive">Not In Stock</Badge>;
-      default:
-        return <Badge variant="secondary">Unknown</Badge>;
-    }
+  const updateInventoryMutation = useMutation({
+    mutationFn: async (data: {
+      storeId: number;
+      productId: number;
+      status: string;
+    }) => {
+      await apiRequest("POST", "/api/inventory/bulk", {
+        updates: [{
+          ...data,
+          stockLevel: 0,
+        }],
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/inventory"] });
+    },
+  });
+
+  const handleInventoryUpdate = () => {
+    if (!selectedStore || !selectedProduct) return;
+
+    updateInventoryMutation.mutate({
+      storeId: selectedStore,
+      productId: selectedProduct,
+      status: selectedStatus,
+    });
   };
 
   if (loadingStores || loadingProducts) {
@@ -127,6 +165,7 @@ export default function AdminPage() {
               <TabsList>
                 <TabsTrigger value="stores">Stores</TabsTrigger>
                 <TabsTrigger value="products">Products</TabsTrigger>
+                <TabsTrigger value="inventory">Inventory</TabsTrigger>
               </TabsList>
 
               <TabsContent value="stores" className="space-y-4">
@@ -220,13 +259,12 @@ export default function AdminPage() {
                         <TableHead>Article Number</TableHead>
                         <TableHead>Name</TableHead>
                         <TableHead>Image</TableHead>
-                        <TableHead>Stock Status</TableHead>
                         <TableHead>Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {products?.map((product) => (
-                        <TableRow key={product.id} className="group">
+                        <TableRow key={product.id}>
                           <TableCell>{product.articleNumber}</TableCell>
                           <TableCell className="font-medium">{product.name}</TableCell>
                           <TableCell>
@@ -237,7 +275,7 @@ export default function AdminPage() {
                                   alt={product.name}
                                   className="w-full h-full object-cover rounded"
                                   onError={(e) => {
-                                    console.log('Image failed to load:', product.imageUrl); 
+                                    console.log('Image failed to load:', product.imageUrl);
                                     const target = e.target as HTMLImageElement;
                                     target.src = "https://placehold.co/400x400?text=No+Image";
                                   }}
@@ -245,14 +283,6 @@ export default function AdminPage() {
                               </div>
                             )}
                             {!product.imageUrl && <div>No Image Available</div>}
-                          </TableCell>
-                          <TableCell>
-                            {/* For demo purposes, showing all possible states */}
-                            <div className="space-y-2">
-                              {getStockStatusBadge("in_store")}
-                              {getStockStatusBadge("in_warehouse")}
-                              {getStockStatusBadge("not_in_stock")}
-                            </div>
                           </TableCell>
                           <TableCell>
                             <Button
@@ -269,6 +299,75 @@ export default function AdminPage() {
                     </TableBody>
                   </Table>
                 </div>
+              </TabsContent>
+
+              <TabsContent value="inventory" className="space-y-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Update Inventory Status</CardTitle>
+                    <CardDescription>
+                      Set the stock status for products across stores
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid gap-4">
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Store</label>
+                          <Select value={selectedStore?.toString()} onValueChange={(value) => setSelectedStore(parseInt(value))}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a store" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {stores?.map((store) => (
+                                <SelectItem key={store.id} value={store.id.toString()}>
+                                  {store.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Product</label>
+                          <Select value={selectedProduct?.toString()} onValueChange={(value) => setSelectedProduct(parseInt(value))}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a product" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {products?.map((product) => (
+                                <SelectItem key={product.id} value={product.id.toString()}>
+                                  {product.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium mb-2 block">Status</label>
+                          <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select status" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="in_store">In Stock</SelectItem>
+                              <SelectItem value="in_warehouse">Order</SelectItem>
+                              <SelectItem value="not_in_stock">N/A</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <Button 
+                        onClick={handleInventoryUpdate}
+                        disabled={!selectedStore || !selectedProduct || updateInventoryMutation.isPending}
+                      >
+                        {updateInventoryMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        ) : null}
+                        Update Inventory
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
               </TabsContent>
             </Tabs>
           </CardContent>

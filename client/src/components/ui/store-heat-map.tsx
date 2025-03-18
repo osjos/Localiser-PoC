@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { Store, Product } from '@shared/schema';
-import { getMockInventoryStatus } from '@/pages/home-page';
-import { hasProductAvailable, getStoreLogo } from '@/lib/utils';
+import { getStoreLogo } from '@/lib/utils';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
@@ -26,24 +25,37 @@ interface StoreHeatMapProps {
   product?: Product;
   selectedStore?: Store | null;
   className?: string;
+  productInventory?: any; // Add inventory data prop
 }
 
-function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; product?: Product; selectedStore?: Store | null }) {
+function HeatmapLayer({ stores, product, selectedStore, productInventory }: { 
+  stores: Store[]; 
+  product?: Product; 
+  selectedStore?: Store | null;
+  productInventory?: any;
+}) {
   const map = useMap();
 
   useEffect(() => {
     if (!map || !stores.length) return;
 
     // Filter stores based on product availability only if product is selected
-    const availableStores = product ? stores.filter(store => hasProductAvailable(store, product)) : stores;
+    const availableStores = product 
+      ? stores.filter(store => {
+          if (!productInventory) return false;
+          const storeInventory = productInventory.find((inv: any) => inv.store.id === store.id);
+          return storeInventory?.inventory.status !== "not_in_stock";
+        })
+      : stores;
 
     // Use either filtered stores or just the selected store
     const storeList = selectedStore ? [selectedStore] : availableStores;
 
     // Only show heat map if product is selected
-    if (product) {
+    if (product && productInventory) {
       const points = storeList.map(store => {
-        const status = getMockInventoryStatus(store.id, product.id);
+        const storeInventory = productInventory.find((inv: any) => inv.store.id === store.id);
+        const status = storeInventory?.inventory.status || "not_in_stock";
         const intensity = status === "in_store" ? 1.0 :
                        status === "in_warehouse" ? 0.6 :
                        0.2;
@@ -80,14 +92,20 @@ function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; pro
         map.fitBounds(bounds, { padding: [50, 50] });
       }
     }
-  }, [map, stores, product, selectedStore]);
+  }, [map, stores, product, selectedStore, productInventory]);
 
   return null;
 }
 
-export function StoreHeatMap({ stores, product, selectedStore, className = "" }: StoreHeatMapProps) {
+export function StoreHeatMap({ stores, product, selectedStore, className = "", productInventory }: StoreHeatMapProps) {
   // Filter stores based on product availability only if product is selected
-  const availableStores = product ? stores.filter(store => hasProductAvailable(store, product)) : stores;
+  const availableStores = product 
+    ? stores.filter(store => {
+        if (!productInventory) return false;
+        const storeInventory = productInventory.find((inv: any) => inv.store.id === store.id);
+        return storeInventory?.inventory.status !== "not_in_stock";
+      })
+    : stores;
 
   // Use either filtered stores or just the selected store for markers
   const storeList = selectedStore ? [selectedStore] : availableStores;
@@ -119,9 +137,15 @@ export function StoreHeatMap({ stores, product, selectedStore, className = "" }:
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <HeatmapLayer stores={stores} product={product} selectedStore={selectedStore} />
+        <HeatmapLayer 
+          stores={stores} 
+          product={product} 
+          selectedStore={selectedStore} 
+          productInventory={productInventory}
+        />
         {storeList.map((store) => {
-          const status = product ? getMockInventoryStatus(store.id, product.id) : null;
+          const storeInventory = productInventory?.find((inv: any) => inv.store.id === store.id);
+          const status = storeInventory?.inventory.status;
           const LogoComponent = getStoreLogo(store.chainAffiliation);
 
           return (
@@ -145,18 +169,18 @@ export function StoreHeatMap({ stores, product, selectedStore, className = "" }:
                   )}
                   {status && (
                     <div className="mt-2">
-                      <p className="text-xs font-semibold">Inventory Status for {product.name}:</p>
+                      <p className="text-xs font-semibold">Inventory Status for {product?.name}:</p>
                       <div className="space-y-1 mt-1">
                         {status === "in_store" && (
                           <div className="flex items-center gap-2">
                             <span className="w-3 h-3 rounded-full bg-green-500"></span>
-                            <span className="text-xs">In Store</span>
+                            <span className="text-xs">In Stock</span>
                           </div>
                         )}
                         {status === "in_warehouse" && (
                           <div className="flex items-center gap-2">
                             <span className="w-3 h-3 rounded-full bg-blue-500"></span>
-                            <span className="text-xs">In Warehouse</span>
+                            <span className="text-xs">Order</span>
                           </div>
                         )}
                       </div>
