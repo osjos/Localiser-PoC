@@ -34,38 +34,43 @@ function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; pro
   useEffect(() => {
     if (!map || !stores.length) return;
 
-    // Filter stores to only include those with product available
-    const availableStores = stores.filter(store => hasProductAvailable(store, product));
+    // Filter stores to only include those with product available if a product is selected
+    const availableStores = product ? stores.filter(store => hasProductAvailable(store, product)) : stores;
 
     // Use either filtered stores or just the selected store
     const storeList = selectedStore ? [selectedStore] : availableStores;
 
-    // Generate heat map data points
-    const points = storeList.map(store => {
-      const status = getMockInventoryStatus(store.id, product.id);
-      // Map inventory status to intensity
-      const intensity = status === "in_store" ? 1.0 :
+    // Generate heat map data points only if product is selected
+    if (product) {
+      const points = storeList.map(store => {
+        const status = getMockInventoryStatus(store.id, product.id);
+        // Map inventory status to intensity
+        const intensity = status === "in_store" ? 1.0 :
                        status === "in_warehouse" ? 0.6 :
                        0.2;
-      return [
-        store.latitude,
-        store.longitude,
-        intensity
-      ];
-    });
+        return [
+          store.latitude,
+          store.longitude,
+          intensity
+        ];
+      });
 
-    // Create and add heat layer
-    const heatLayer = (L as any).heatLayer(points, {
-      radius: 25,
-      blur: 15,
-      maxZoom: 10,
-      gradient: {
-        0.6: '#3b82f6',  // blue (in warehouse)
-        1.0: '#22c55e'   // green (in store)
-      }
-    });
+      // Create and add heat layer
+      const heatLayer = (L as any).heatLayer(points, {
+        radius: 25,
+        blur: 15,
+        maxZoom: 10,
+        gradient: {
+          0.6: '#3b82f6',  // blue (in warehouse)
+          1.0: '#22c55e'   // green (in store)
+        }
+      });
 
-    heatLayer.addTo(map);
+      heatLayer.addTo(map);
+      return () => {
+        map.removeLayer(heatLayer);
+      };
+    }
 
     // If there's a selected store, zoom to it
     if (selectedStore) {
@@ -77,18 +82,14 @@ function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; pro
         map.fitBounds(bounds, { padding: [50, 50] });
       }
     }
-
-    return () => {
-      map.removeLayer(heatLayer);
-    };
   }, [map, stores, product, selectedStore]);
 
   return null;
 }
 
 export function StoreHeatMap({ stores, product, selectedStore, className = "" }: StoreHeatMapProps) {
-  // Filter stores to only include those with product available
-  const availableStores = stores.filter(store => hasProductAvailable(store, product));
+  // Filter stores based on product availability only if product is selected
+  const availableStores = product ? stores.filter(store => hasProductAvailable(store, product)) : stores;
 
   // Use either filtered stores or just the selected store for markers
   const storeList = selectedStore ? [selectedStore] : availableStores;
@@ -106,7 +107,9 @@ export function StoreHeatMap({ stores, product, selectedStore, className = "" }:
         />
         <HeatmapLayer stores={stores} product={product} selectedStore={selectedStore} />
         {storeList.map((store) => {
-          const status = getMockInventoryStatus(store.id, product.id);
+          const status = product ? getMockInventoryStatus(store.id, product.id) : null;
+          const LogoComponent = getStoreLogo(store.chainAffiliation);
+
           return (
             <Marker
               key={store.id}
@@ -115,10 +118,7 @@ export function StoreHeatMap({ stores, product, selectedStore, className = "" }:
               <Popup>
                 <div className="p-2">
                   <div className="flex items-center gap-2 mb-2">
-                    {(() => {
-                      const LogoComponent = getStoreLogo(store.chainAffiliation);
-                      return <LogoComponent className="h-5 w-5" />;
-                    })()}
+                    <LogoComponent className="h-12 w-12" />
                     <h3 className="font-bold">{store.name}</h3>
                   </div>
                   <p className="text-sm">{store.streetAddress}</p>
@@ -128,23 +128,25 @@ export function StoreHeatMap({ stores, product, selectedStore, className = "" }:
                       Chain: {store.chainAffiliation}
                     </p>
                   )}
-                  <div className="mt-2">
-                    <p className="text-xs font-semibold">Inventory Status for {product.name}:</p>
-                    <div className="space-y-1 mt-1">
-                      {status === "in_store" && (
-                        <div className="flex items-center gap-2">
-                          <span className="w-3 h-3 rounded-full bg-green-500"></span>
-                          <span className="text-xs">In Store</span>
-                        </div>
-                      )}
-                      {status === "in_warehouse" && (
-                        <div className="flex items-center gap-2">
-                          <span className="w-3 h-3 rounded-full bg-blue-500"></span>
-                          <span className="text-xs">In Warehouse</span>
-                        </div>
-                      )}
+                  {status && (
+                    <div className="mt-2">
+                      <p className="text-xs font-semibold">Inventory Status for {product.name}:</p>
+                      <div className="space-y-1 mt-1">
+                        {status === "in_store" && (
+                          <div className="flex items-center gap-2">
+                            <span className="w-3 h-3 rounded-full bg-green-500"></span>
+                            <span className="text-xs">In Store</span>
+                          </div>
+                        )}
+                        {status === "in_warehouse" && (
+                          <div className="flex items-center gap-2">
+                            <span className="w-3 h-3 rounded-full bg-blue-500"></span>
+                            <span className="text-xs">In Warehouse</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               </Popup>
             </Marker>
