@@ -9,6 +9,7 @@ import { useForm } from "react-hook-form";
 import { insertUserSchema } from "@shared/schema";
 import { Redirect } from "wouter";
 import { Loader2, Store } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function AuthPage() {
   const { user, loginMutation, registerMutation } = useAuth();
@@ -65,6 +66,13 @@ export default function AuthPage() {
                   onSubmit={loginForm.handleSubmit((data) => loginMutation.mutate(data))}
                   className="space-y-4"
                 >
+                  {loginMutation.error && (
+                    <Alert variant="destructive">
+                      <AlertDescription>
+                        {loginMutation.error.message}
+                      </AlertDescription>
+                    </Alert>
+                  )}
                   <div className="space-y-2">
                     <Label htmlFor="username">Username</Label>
                     <Input id="username" {...loginForm.register("username")} />
@@ -105,6 +113,13 @@ export default function AuthPage() {
                   onSubmit={registerForm.handleSubmit((data) => registerMutation.mutate(data))}
                   className="space-y-4"
                 >
+                  {registerMutation.error && (
+                    <Alert variant="destructive">
+                      <AlertDescription>
+                        {registerMutation.error.message}
+                      </AlertDescription>
+                    </Alert>
+                  )}
                   <div className="space-y-2">
                     <Label htmlFor="reg-username">Username</Label>
                     <Input id="reg-username" {...registerForm.register("username")} />
