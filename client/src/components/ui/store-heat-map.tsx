@@ -92,6 +92,22 @@ export function StoreHeatMap({ stores, product, selectedStore, className = "" }:
   // Use either filtered stores or just the selected store for markers
   const storeList = selectedStore ? [selectedStore] : availableStores;
 
+  // Create a custom icon for each store based on its chain affiliation
+  const getCustomIcon = (chainAffiliation: string | null) => {
+    // Create a custom icon URL using the chain affiliation
+    const iconUrl = chainAffiliation 
+      ? `/logos/${chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`
+      : 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png';
+
+    return new L.Icon({
+      iconUrl,
+      iconSize: [32, 32],
+      iconAnchor: [16, 32],
+      popupAnchor: [0, -32],
+      className: 'rounded-full border-2 border-white shadow-lg'
+    });
+  };
+
   return (
     <div className={`w-full h-[500px] rounded-lg overflow-hidden relative ${className}`}>
       <MapContainer
@@ -112,6 +128,7 @@ export function StoreHeatMap({ stores, product, selectedStore, className = "" }:
             <Marker
               key={store.id}
               position={[store.latitude, store.longitude]}
+              icon={getCustomIcon(store.chainAffiliation)}
             >
               <Popup>
                 <div className="p-2">
