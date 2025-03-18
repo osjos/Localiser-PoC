@@ -26,7 +26,7 @@ const Logo: React.FC<{ src: string; alt: string; className?: string }> = ({
   const [fallback, setFallback] = React.useState(false);
 
   return React.createElement('img', {
-    src: fallback ? '/logos/placeholder.svg' : src,
+    src: fallback ? '/logos/placeholder.png' : src,
     alt: alt,
     className: className,
     style: { objectFit: 'contain' },
@@ -37,8 +37,8 @@ const Logo: React.FC<{ src: string; alt: string; className?: string }> = ({
 export function getStoreLogo(chainAffiliation: string | null): React.FC<LogoProps> {
   return function LogoComponent({ className }: LogoProps) {
     const path = chainAffiliation 
-      ? `/logos/${chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.svg`
-      : '/logos/placeholder.svg';
+      ? `/logos/${chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`
+      : '/logos/placeholder.png';
 
     return React.createElement(Logo, {
       src: path,
