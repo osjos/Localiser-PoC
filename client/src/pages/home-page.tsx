@@ -148,10 +148,10 @@ export default function HomePage() {
             {selectedStore ? (
               <Card key={selectedStore.id}>
                 <CardHeader>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-4">
                     {(() => {
                       const LogoComponent = getStoreLogo(selectedStore.chainAffiliation);
-                      return <LogoComponent className="h-8 w-8" />;
+                      return <LogoComponent className="h-12 w-12 p-1" />;
                     })()}
                     <div>
                       <CardTitle>{selectedStore.name}</CardTitle>
@@ -206,10 +206,10 @@ export default function HomePage() {
                 .map((store) => (
                   <Card key={store.id}>
                     <CardHeader>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-4">
                         {(() => {
                           const LogoComponent = getStoreLogo(store.chainAffiliation);
-                          return <LogoComponent className="h-8 w-8" />;
+                          return <LogoComponent className="h-12 w-12 p-1" />;
                         })()}
                         <div>
                           <CardTitle>{store.name}</CardTitle>
