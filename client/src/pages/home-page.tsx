@@ -23,9 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
 import { StoreHeatMap } from "@/components/ui/store-heat-map";
 import { UnifiedSearch } from "@/components/ui/unified-search";
-// import { getStoreIcon } from "@/lib/utils";  // This line is removed
-import { getStoreLogo } from "@/lib/utils"; // This line is added
-
+import { getStoreLogo } from "@/lib/utils";
 
 // Mock function to get consistent inventory status based on store and product IDs
 export function getMockInventoryStatus(storeId: number, productId: number): "in_store" | "in_warehouse" | "not_in_stock" {
@@ -153,7 +151,7 @@ export default function HomePage() {
                   <div className="flex items-center gap-2">
                     {(() => {
                       const LogoComponent = getStoreLogo(selectedStore.chainAffiliation);
-                      return <LogoComponent className="h-5 w-5" />;
+                      return <LogoComponent className="h-8 w-8" />;
                     })()}
                     <div>
                       <CardTitle>{selectedStore.name}</CardTitle>
@@ -211,7 +209,7 @@ export default function HomePage() {
                       <div className="flex items-center gap-2">
                         {(() => {
                           const LogoComponent = getStoreLogo(store.chainAffiliation);
-                          return <LogoComponent className="h-5 w-5" />;
+                          return <LogoComponent className="h-8 w-8" />;
                         })()}
                         <div>
                           <CardTitle>{store.name}</CardTitle>
