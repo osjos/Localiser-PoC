@@ -2,7 +2,7 @@ import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { Store, Product } from "@shared/schema"
 import { getMockInventoryStatus } from "@/pages/home-page"
-import { Store as StoreIcon } from "lucide-react";
+import { Store as StoreIcon, Image } from "lucide-react";
 import React from 'react';
 
 export function cn(...inputs: ClassValue[]) {
@@ -25,8 +25,15 @@ const Logo: React.FC<{ src: string; alt: string; className?: string }> = ({
 }) => {
   const [fallback, setFallback] = React.useState(false);
 
+  if (fallback) {
+    return React.createElement(Image, {
+      className: className,
+      'aria-label': alt
+    });
+  }
+
   return React.createElement('img', {
-    src: fallback ? '/logos/placeholder.png' : src,
+    src: src,
     alt: alt,
     className: className,
     style: { objectFit: 'contain' },
@@ -38,10 +45,10 @@ export function getStoreLogo(chainAffiliation: string | null): React.FC<LogoProp
   return function LogoComponent({ className }: LogoProps) {
     const path = chainAffiliation 
       ? `/logos/${chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`
-      : '/logos/placeholder.png';
+      : null;
 
     return React.createElement(Logo, {
-      src: path,
+      src: path || '',
       alt: `${chainAffiliation || 'Store'} logo`,
       className: className
     });
