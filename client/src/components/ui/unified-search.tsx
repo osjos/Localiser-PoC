@@ -68,56 +68,63 @@ export function UnifiedSearch({
         open={open} 
         onOpenChange={setOpen}
         shouldFilter={false}
-        className="[&_[cmdk-dialog]]:z-[9999] [&_[cmdk-overlay]]:z-[9998]"
       >
-        <CommandInput 
-          placeholder="Search stores and products..."
-          value={search}
-          onValueChange={setSearch}
-        />
-        <CommandList>
-          <CommandEmpty>No results found.</CommandEmpty>
-          {filteredProducts.length > 0 && (
-            <CommandGroup heading="Products">
-              {filteredProducts.map((product) => (
-                <CommandItem
-                  key={product.id}
-                  onSelect={() => {
-                    onProductSelect(product);
-                    setOpen(false);
-                    setSearch("");
-                  }}
-                >
-                  <span>{product.name}</span>
-                  {product.category && (
-                    <span className="ml-2 text-muted-foreground">
-                      in {product.category}
-                    </span>
-                  )}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
-          {filteredStores.length > 0 && (
-            <CommandGroup heading="Stores">
-              {filteredStores.map((store) => (
-                <CommandItem
-                  key={store.id}
-                  onSelect={() => {
-                    onStoreSelect(store);
-                    setOpen(false);
-                    setSearch("");
-                  }}
-                >
-                  <span>{store.name}</span>
-                  <span className="ml-2 text-muted-foreground">
-                    in {store.city}
-                  </span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
-        </CommandList>
+        <div className="fixed inset-0" style={{ zIndex: 9999 }}>
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" style={{ zIndex: 9998 }} />
+          <div className="fixed left-[50%] top-[50%] z-[10000] w-full max-w-lg -translate-x-1/2 -translate-y-1/2">
+            <div className="overflow-hidden rounded-lg border bg-background shadow-2xl">
+              <CommandInput 
+                placeholder="Search stores and products..."
+                value={search}
+                onValueChange={setSearch}
+                className="border-none focus:ring-0"
+              />
+              <CommandList className="max-h-96 overflow-y-auto p-2">
+                <CommandEmpty>No results found.</CommandEmpty>
+                {filteredProducts.length > 0 && (
+                  <CommandGroup heading="Products">
+                    {filteredProducts.map((product) => (
+                      <CommandItem
+                        key={product.id}
+                        onSelect={() => {
+                          onProductSelect(product);
+                          setOpen(false);
+                          setSearch("");
+                        }}
+                      >
+                        <span>{product.name}</span>
+                        {product.category && (
+                          <span className="ml-2 text-muted-foreground">
+                            in {product.category}
+                          </span>
+                        )}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+                {filteredStores.length > 0 && (
+                  <CommandGroup heading="Stores">
+                    {filteredStores.map((store) => (
+                      <CommandItem
+                        key={store.id}
+                        onSelect={() => {
+                          onStoreSelect(store);
+                          setOpen(false);
+                          setSearch("");
+                        }}
+                      >
+                        <span>{store.name}</span>
+                        <span className="ml-2 text-muted-foreground">
+                          in {store.city}
+                        </span>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
+              </CommandList>
+            </div>
+          </div>
+        </div>
       </CommandDialog>
     </>
   );
