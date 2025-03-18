@@ -1,9 +1,12 @@
 import { users, stores, products, inventory } from "@shared/schema";
 import type { User, Store, Product, Inventory, InsertUser, InsertStore, InsertProduct, InsertInventory } from "@shared/schema";
 import session from "express-session";
-import createMemoryStore from "memorystore";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
+import connectPg from "connect-pg-simple";
+import { pool } from "./db";
 
-const MemoryStore = createMemoryStore(session);
+const PostgresSessionStore = connectPg(session);
 
 export interface IStorage {
   // User operations
@@ -33,125 +36,112 @@ export interface IStorage {
   sessionStore: session.SessionStore;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private stores: Map<number, Store>;
-  private products: Map<number, Product>;
-  private inventory: Map<number, Inventory>;
-  private currentId: number;
+export class DatabaseStorage implements IStorage {
   sessionStore: session.SessionStore;
 
   constructor() {
-    this.users = new Map();
-    this.stores = new Map();
-    this.products = new Map();
-    this.inventory = new Map();
-    this.currentId = 1;
-    this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000,
+    this.sessionStore = new PostgresSessionStore({
+      pool,
+      createTableIfMissing: true,
     });
   }
 
   // User operations
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentId++;
-    // Allow setting isAdmin if specified, default to false
-    const user: User = { 
-      ...insertUser, 
-      id, 
-      isAdmin: insertUser.username === 'admin' 
-    };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
   // Store operations
   async getStores(): Promise<Store[]> {
-    return Array.from(this.stores.values());
+    return await db.select().from(stores);
   }
 
   async getStore(id: number): Promise<Store | undefined> {
-    return this.stores.get(id);
+    const [store] = await db.select().from(stores).where(eq(stores.id, id));
+    return store;
   }
 
   async createStore(store: InsertStore): Promise<Store> {
-    const id = this.currentId++;
-    const newStore: Store = { ...store, id };
-    this.stores.set(id, newStore);
+    const [newStore] = await db.insert(stores).values(store).returning();
     return newStore;
   }
 
   async updateStore(id: number, store: Partial<Store>): Promise<Store> {
-    const existing = this.stores.get(id);
-    if (!existing) throw new Error("Store not found");
-    const updated = { ...existing, ...store };
-    this.stores.set(id, updated);
+    const [updated] = await db
+      .update(stores)
+      .set(store)
+      .where(eq(stores.id, id))
+      .returning();
+    if (!updated) throw new Error("Store not found");
     return updated;
   }
 
   async deleteStore(id: number): Promise<void> {
-    this.stores.delete(id);
+    await db.delete(stores).where(eq(stores.id, id));
   }
 
   // Product operations
   async getProducts(): Promise<Product[]> {
-    return Array.from(this.products.values());
+    return await db.select().from(products);
   }
 
   async getProduct(id: number): Promise<Product | undefined> {
-    return this.products.get(id);
+    const [product] = await db.select().from(products).where(eq(products.id, id));
+    return product;
   }
 
   async createProduct(product: InsertProduct): Promise<Product> {
-    const id = this.currentId++;
-    const newProduct: Product = { ...product, id };
-    this.products.set(id, newProduct);
+    const [newProduct] = await db.insert(products).values(product).returning();
     return newProduct;
   }
 
   async updateProduct(id: number, product: Partial<Product>): Promise<Product> {
-    const existing = this.products.get(id);
-    if (!existing) throw new Error("Product not found");
-    const updated = { ...existing, ...product };
-    this.products.set(id, updated);
+    const [updated] = await db
+      .update(products)
+      .set(product)
+      .where(eq(products.id, id))
+      .returning();
+    if (!updated) throw new Error("Product not found");
     return updated;
   }
 
   async deleteProduct(id: number): Promise<void> {
-    this.products.delete(id);
+    await db.delete(products).where(eq(products.id, id));
   }
 
   // Inventory operations
   async getInventory(storeId: number): Promise<Inventory[]> {
-    return Array.from(this.inventory.values()).filter(
-      (inv) => inv.storeId === storeId,
-    );
+    return await db
+      .select()
+      .from(inventory)
+      .where(eq(inventory.storeId, storeId));
   }
 
-  async createInventory(inventory: InsertInventory): Promise<Inventory> {
-    const id = this.currentId++;
-    const newInventory: Inventory = { ...inventory, id };
-    this.inventory.set(id, newInventory);
+  async createInventory(inv: InsertInventory): Promise<Inventory> {
+    const [newInventory] = await db.insert(inventory).values(inv).returning();
     return newInventory;
   }
 
-  async updateInventory(id: number, inventory: Partial<Inventory>): Promise<Inventory> {
-    const existing = this.inventory.get(id);
-    if (!existing) throw new Error("Inventory not found");
-    const updated = { ...existing, ...inventory };
-    this.inventory.set(id, updated);
+  async updateInventory(id: number, inv: Partial<Inventory>): Promise<Inventory> {
+    const [updated] = await db
+      .update(inventory)
+      .set(inv)
+      .where(eq(inventory.id, id))
+      .returning();
+    if (!updated) throw new Error("Inventory not found");
     return updated;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

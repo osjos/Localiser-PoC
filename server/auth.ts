@@ -28,12 +28,29 @@ async function comparePasswords(supplied: string, stored: string) {
   return timingSafeEqual(hashedBuf, suppliedBuf);
 }
 
+export async function createDefaultAdminIfNeeded() {
+  const existingAdmin = await storage.getUserByUsername("admin");
+  if (!existingAdmin) {
+    console.log("Creating default admin account...");
+    await storage.createUser({
+      username: "admin",
+      password: await hashPassword("admin123"),
+      isAdmin: true,
+    });
+    console.log("Default admin account created successfully");
+  }
+}
+
 export function setupAuth(app: Express) {
-  const sessionSettings: session.SessionOptions = {
+  const sessionSettings = {
     secret: process.env.SESSION_SECRET || "lokaliser-dev-secret",
     resave: false,
     saveUninitialized: false,
     store: storage.sessionStore,
+    cookie: {
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+    },
   };
 
   app.set("trust proxy", 1);
