@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { Store, Product } from '@shared/schema';
 import { getMockInventoryStatus } from '@/pages/home-page';
-import { hasProductAvailable } from '@/lib/utils';
+import { hasProductAvailable, getStoreIcon } from '@/lib/utils';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
@@ -86,6 +86,7 @@ function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; pro
   return null;
 }
 
+
 export function StoreHeatMap({ stores, product, selectedStore, className = "" }: StoreHeatMapProps) {
   // Filter stores to only include those with product available
   const availableStores = stores.filter(store => hasProductAvailable(store, product));
@@ -114,9 +115,20 @@ export function StoreHeatMap({ stores, product, selectedStore, className = "" }:
             >
               <Popup>
                 <div className="p-2">
-                  <h3 className="font-bold">{store.name}</h3>
+                  <div className="flex items-center gap-2 mb-2">
+                    {(() => {
+                      const Icon = getStoreIcon(store.chainAffiliation);
+                      return <Icon className="h-5 w-5 text-muted-foreground" />;
+                    })()}
+                    <h3 className="font-bold">{store.name}</h3>
+                  </div>
                   <p className="text-sm">{store.streetAddress}</p>
                   <p className="text-sm">{store.city}</p>
+                  {store.chainAffiliation && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Chain: {store.chainAffiliation}
+                    </p>
+                  )}
                   <div className="mt-2">
                     <p className="text-xs font-semibold">Inventory Status for {product.name}:</p>
                     <div className="space-y-1 mt-1">

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
-import { Store, Product, Inventory } from "@shared/schema";
+import { Store, Product } from "@shared/schema";
 import { Link } from "wouter";
 import {
   Card,
@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
 import { StoreHeatMap } from "@/components/ui/store-heat-map";
 import { UnifiedSearch } from "@/components/ui/unified-search";
+import { getStoreIcon } from "@/lib/utils";
 
 // Mock function to get consistent inventory status based on store and product IDs
 export function getMockInventoryStatus(storeId: number, productId: number): "in_store" | "in_warehouse" | "not_in_stock" {
@@ -147,8 +148,16 @@ export default function HomePage() {
             {selectedStore ? (
               <Card key={selectedStore.id}>
                 <CardHeader>
-                  <CardTitle>{selectedStore.name}</CardTitle>
-                  <CardDescription>{selectedStore.city}</CardDescription>
+                  <div className="flex items-center gap-2">
+                    {(() => {
+                      const Icon = getStoreIcon(selectedStore.chainAffiliation);
+                      return <Icon className="h-5 w-5 text-muted-foreground" />;
+                    })()}
+                    <div>
+                      <CardTitle>{selectedStore.name}</CardTitle>
+                      <CardDescription>{selectedStore.city}</CardDescription>
+                    </div>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-4">
@@ -197,8 +206,16 @@ export default function HomePage() {
                 .map((store) => (
                   <Card key={store.id}>
                     <CardHeader>
-                      <CardTitle>{store.name}</CardTitle>
-                      <CardDescription>{store.city}</CardDescription>
+                      <div className="flex items-center gap-2">
+                        {(() => {
+                          const Icon = getStoreIcon(store.chainAffiliation);
+                          return <Icon className="h-5 w-5 text-muted-foreground" />;
+                        })()}
+                        <div>
+                          <CardTitle>{store.name}</CardTitle>
+                          <CardDescription>{store.city}</CardDescription>
+                        </div>
+                      </div>
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-4">
@@ -212,6 +229,11 @@ export default function HomePage() {
                           <p className="text-sm">
                             <strong>Phone:</strong> {store.phone}
                           </p>
+                          {store.chainAffiliation && (
+                            <p className="text-sm">
+                              <strong>Chain:</strong> {store.chainAffiliation}
+                            </p>
+                          )}
                         </div>
 
                         {selectedProduct && (
