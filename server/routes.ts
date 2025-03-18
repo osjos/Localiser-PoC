@@ -4,6 +4,8 @@ import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import multer from "multer";
 import xlsx from "xlsx";
+import path from 'path';
+import fs from 'fs/promises';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -149,6 +151,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     if (!req.user?.isAdmin) return res.sendStatus(403);
     const inventory = await storage.updateInventory(parseInt(req.params.id), req.body);
     res.json(inventory);
+  });
+
+  app.post("/api/store/:id/logo", upload.single('file'), async (req, res) => {
+    if (!req.user?.isAdmin) return res.sendStatus(403);
+    if (!req.file) return res.status(400).send("No file uploaded");
+
+    try {
+      const store = await storage.getStore(parseInt(req.params.id));
+      if (!store) return res.status(404).send("Store not found");
+
+      // Ensure the directory exists
+      const logoDir = path.join(process.cwd(), 'client', 'public', 'logos');
+      await fs.promises.mkdir(logoDir, { recursive: true });
+
+      // Generate filename based on chain affiliation
+      const filename = `${store.chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`;
+      const filepath = path.join(logoDir, filename);
+
+      // Write the file
+      await fs.promises.writeFile(filepath, req.file.buffer);
+
+      res.json({ success: true, filename });
+    } catch (error) {
+      console.error('Logo upload error:', error);
+      res.status(500).send("Failed to upload logo");
+    }
   });
 
   const httpServer = createServer(app);
