@@ -169,11 +169,18 @@ export default function HomePage() {
                                   className="w-full h-full object-contain rounded-lg border bg-white p-2"
                                   onError={(e) => {
                                     const target = e.target as HTMLImageElement;
-                                    target.src = "/placeholder.png";
                                     console.log('Product image failed to load:', {
                                       product: selectedProduct.name,
-                                      attemptedUrl: selectedProduct.imageUrl
+                                      articleNumber: selectedProduct.articleNumber,
+                                      attemptedUrl: selectedProduct.imageUrl,
+                                      failedSrc: target.src
                                     });
+                                    // Try with absolute path
+                                    if (!target.src.startsWith(window.location.origin)) {
+                                      target.src = `${window.location.origin}${selectedProduct.imageUrl}`;
+                                    } else {
+                                      target.src = "/placeholder.png";
+                                    }
                                   }}
                                 />
                               </div>
