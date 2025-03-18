@@ -10,7 +10,6 @@ import {
 import { Store, Product } from "@shared/schema";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { hasProductAvailable } from "@/lib/utils";
 
 interface UnifiedSearchProps {
   stores: Store[];
@@ -69,7 +68,7 @@ export function UnifiedSearch({
         open={open} 
         onOpenChange={setOpen}
         shouldFilter={false}
-        style={{ zIndex: 9999 }}
+        className="[&_[cmdk-dialog]]:z-[9999] [&_[cmdk-overlay]]:z-[9998]"
       >
         <CommandInput 
           placeholder="Search stores and products..."
