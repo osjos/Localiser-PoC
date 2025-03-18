@@ -32,6 +32,34 @@ const hasProductAvailable = (store: Store, product: Product): boolean => {
   return getMockInventoryStatus(store.id, product.id) !== "not_in_stock";
 };
 
+// Add this function near the top with other utility functions
+const ProductImage = ({ product }: { product: Product }) => {
+  return (
+    <div className="relative w-full h-48">
+      <img 
+        src={product.imageUrl} 
+        alt={product.name}
+        className="w-full h-full object-contain rounded-lg border bg-white p-2"
+        onError={(e) => {
+          const target = e.target as HTMLImageElement;
+          console.log('Product image failed to load:', {
+            product: product.name,
+            articleNumber: product.articleNumber,
+            attemptedUrl: product.imageUrl,
+            failedSrc: target.src
+          });
+          // Try with absolute path
+          if (!target.src.startsWith(window.location.origin)) {
+            target.src = `${window.location.origin}${product.imageUrl}`;
+          } else {
+            target.src = "/placeholder.png";
+          }
+        }}
+      />
+    </div>
+  );
+};
+
 export default function HomePage() {
   const { user } = useAuth();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -162,28 +190,7 @@ export default function HomePage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                           <div className="space-y-2">
                             {selectedProduct.imageUrl ? (
-                              <div className="relative w-full h-48">
-                                <img 
-                                  src={selectedProduct.imageUrl} 
-                                  alt={selectedProduct.name}
-                                  className="w-full h-full object-contain rounded-lg border bg-white p-2"
-                                  onError={(e) => {
-                                    const target = e.target as HTMLImageElement;
-                                    console.log('Product image failed to load:', {
-                                      product: selectedProduct.name,
-                                      articleNumber: selectedProduct.articleNumber,
-                                      attemptedUrl: selectedProduct.imageUrl,
-                                      failedSrc: target.src
-                                    });
-                                    // Try with absolute path
-                                    if (!target.src.startsWith(window.location.origin)) {
-                                      target.src = `${window.location.origin}${selectedProduct.imageUrl}`;
-                                    } else {
-                                      target.src = "/placeholder.png";
-                                    }
-                                  }}
-                                />
-                              </div>
+                              <ProductImage product={selectedProduct} />
                             ) : (
                               <div className="w-full h-48 bg-muted rounded-lg border flex items-center justify-center">
                                 <span className="text-muted-foreground">No image available</span>
@@ -260,26 +267,44 @@ export default function HomePage() {
                         {selectedProduct && (
                           <div>
                             <h4 className="font-medium mb-2">Selected Product Availability</h4>
-                            <Table>
-                              <TableHeader>
-                                <TableRow>
-                                  <TableHead>Product</TableHead>
-                                  <TableHead>Category</TableHead>
-                                  <TableHead>Status</TableHead>
-                                </TableRow>
-                              </TableHeader>
-                              <TableBody>
-                                <TableRow>
-                                  <TableCell className="font-medium">
-                                    {selectedProduct.name}
-                                  </TableCell>
-                                  <TableCell>{selectedProduct.category}</TableCell>
-                                  <TableCell>
-                                    {getInventoryStatus(getMockInventoryStatus(store.id, selectedProduct.id))}
-                                  </TableCell>
-                                </TableRow>
-                              </TableBody>
-                            </Table>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                              <div className="space-y-2">
+                                {selectedProduct.imageUrl ? (
+                                  <ProductImage product={selectedProduct} />
+                                ) : (
+                                  <div className="w-full h-48 bg-muted rounded-lg border flex items-center justify-center">
+                                    <span className="text-muted-foreground">No image available</span>
+                                  </div>
+                                )}
+                                {selectedProduct.description && (
+                                  <p className="text-sm text-muted-foreground">
+                                    {selectedProduct.description}
+                                  </p>
+                                )}
+                              </div>
+                              <div>
+                                <Table>
+                                  <TableHeader>
+                                    <TableRow>
+                                      <TableHead>Product</TableHead>
+                                      <TableHead>Category</TableHead>
+                                      <TableHead>Status</TableHead>
+                                    </TableRow>
+                                  </TableHeader>
+                                  <TableBody>
+                                    <TableRow>
+                                      <TableCell className="font-medium">
+                                        {selectedProduct.name}
+                                      </TableCell>
+                                      <TableCell>{selectedProduct.category}</TableCell>
+                                      <TableCell>
+                                        {getInventoryStatus(getMockInventoryStatus(store.id, selectedProduct.id))}
+                                      </TableCell>
+                                    </TableRow>
+                                  </TableBody>
+                                </Table>
+                              </div>
+                            </div>
                           </div>
                         )}
                       </div>
