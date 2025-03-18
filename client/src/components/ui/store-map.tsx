@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import { Store } from '@shared/schema';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
+import { getStoreLogo } from '@/lib/utils';
 
 // Fix for default marker icons in React-Leaflet
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -42,9 +43,20 @@ export function StoreMap({ stores, className = "" }: StoreMapProps) {
           >
             <Popup>
               <div className="p-2">
-                <h3 className="font-bold">{store.name}</h3>
+                <div className="flex items-center gap-2 mb-2">
+                  {(() => {
+                    const LogoComponent = getStoreLogo(store.chainAffiliation);
+                    return <LogoComponent className="h-5 w-5" />;
+                  })()}
+                  <h3 className="font-bold">{store.name}</h3>
+                </div>
                 <p className="text-sm">{store.streetAddress}</p>
                 <p className="text-sm">{store.city}</p>
+                {store.chainAffiliation && (
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Chain: {store.chainAffiliation}
+                  </p>
+                )}
               </div>
             </Popup>
           </Marker>

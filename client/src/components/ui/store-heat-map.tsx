@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { Store, Product } from '@shared/schema';
 import { getMockInventoryStatus } from '@/pages/home-page';
-import { hasProductAvailable, getStoreLogo } from '@/lib/utils'; // Assuming getStoreLogo is the new function
+import { hasProductAvailable, getStoreLogo } from '@/lib/utils';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
@@ -85,7 +85,6 @@ function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; pro
 
   return null;
 }
-
 
 export function StoreHeatMap({ stores, product, selectedStore, className = "" }: StoreHeatMapProps) {
   // Filter stores to only include those with product available
