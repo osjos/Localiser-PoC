@@ -23,17 +23,21 @@ const SWEDEN_CENTER = {
 interface StoreHeatMapProps {
   stores: Store[];
   product: Product;
+  selectedStore?: Store | null;
   className?: string;
 }
 
-function HeatmapLayer({ stores, product }: { stores: Store[]; product: Product }) {
+function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; product: Product; selectedStore?: Store | null }) {
   const map = useMap();
 
   useEffect(() => {
     if (!map || !stores.length) return;
 
+    // Use either all stores or just the selected store
+    const storeList = selectedStore ? [selectedStore] : stores;
+
     // Generate heat map data points
-    const points = stores.map(store => {
+    const points = storeList.map(store => {
       const status = getMockInventoryStatus(store.id, product.id);
       // Map inventory status to intensity
       const intensity = status === "in_store" ? 1.0 :
@@ -60,15 +64,29 @@ function HeatmapLayer({ stores, product }: { stores: Store[]; product: Product }
 
     heatLayer.addTo(map);
 
+    // If there's a selected store, zoom to it
+    if (selectedStore) {
+      map.setView([selectedStore.latitude, selectedStore.longitude], 12);
+    } else {
+      // Otherwise, fit the map to show all stores
+      if (stores.length > 0) {
+        const bounds = L.latLngBounds(stores.map(store => [store.latitude, store.longitude]));
+        map.fitBounds(bounds, { padding: [50, 50] });
+      }
+    }
+
     return () => {
       map.removeLayer(heatLayer);
     };
-  }, [map, stores, product]);
+  }, [map, stores, product, selectedStore]);
 
   return null;
 }
 
-export function StoreHeatMap({ stores, product, className = "" }: StoreHeatMapProps) {
+export function StoreHeatMap({ stores, product, selectedStore, className = "" }: StoreHeatMapProps) {
+  // Use either all stores or just the selected store for markers
+  const storeList = selectedStore ? [selectedStore] : stores;
+
   return (
     <div className={`w-full h-[500px] rounded-lg overflow-hidden relative ${className}`} style={{ zIndex: 0 }}>
       <MapContainer
@@ -80,8 +98,8 @@ export function StoreHeatMap({ stores, product, className = "" }: StoreHeatMapPr
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <HeatmapLayer stores={stores} product={product} />
-        {stores.map((store) => {
+        <HeatmapLayer stores={stores} product={product} selectedStore={selectedStore} />
+        {storeList.map((store) => {
           const status = getMockInventoryStatus(store.id, product.id);
           return (
             <Marker

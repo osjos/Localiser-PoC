@@ -129,7 +129,11 @@ export default function HomePage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <StoreHeatMap stores={stores} product={selectedProduct} />
+                <StoreHeatMap
+                  stores={stores}
+                  product={selectedProduct}
+                  selectedStore={selectedStore}
+                />
               </CardContent>
             </Card>
           )}
