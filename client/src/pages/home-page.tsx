@@ -126,12 +126,15 @@ export default function HomePage() {
             </Card>
           )}
 
-          {selectedProduct && stores && stores.length > 0 && (
+          {(selectedProduct || selectedStore) && stores && stores.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle>Availability Map</CardTitle>
+                <CardTitle>Store Map</CardTitle>
                 <CardDescription>
-                  View availability for {selectedProduct.name} across all stores
+                  {selectedProduct ? 
+                    `View availability for ${selectedProduct.name} across all stores` :
+                    `View store location${selectedStore ? '' : 's'}`
+                  }
                 </CardDescription>
               </CardHeader>
               <CardContent>

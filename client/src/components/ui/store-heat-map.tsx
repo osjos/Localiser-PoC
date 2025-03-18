@@ -23,28 +23,27 @@ const SWEDEN_CENTER = {
 
 interface StoreHeatMapProps {
   stores: Store[];
-  product: Product;
+  product?: Product;
   selectedStore?: Store | null;
   className?: string;
 }
 
-function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; product: Product; selectedStore?: Store | null }) {
+function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; product?: Product; selectedStore?: Store | null }) {
   const map = useMap();
 
   useEffect(() => {
     if (!map || !stores.length) return;
 
-    // Filter stores to only include those with product available if a product is selected
+    // Filter stores based on product availability only if product is selected
     const availableStores = product ? stores.filter(store => hasProductAvailable(store, product)) : stores;
 
     // Use either filtered stores or just the selected store
     const storeList = selectedStore ? [selectedStore] : availableStores;
 
-    // Generate heat map data points only if product is selected
+    // Only show heat map if product is selected
     if (product) {
       const points = storeList.map(store => {
         const status = getMockInventoryStatus(store.id, product.id);
-        // Map inventory status to intensity
         const intensity = status === "in_store" ? 1.0 :
                        status === "in_warehouse" ? 0.6 :
                        0.2;
@@ -55,7 +54,6 @@ function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; pro
         ];
       });
 
-      // Create and add heat layer
       const heatLayer = (L as any).heatLayer(points, {
         radius: 25,
         blur: 15,
@@ -76,7 +74,7 @@ function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; pro
     if (selectedStore) {
       map.setView([selectedStore.latitude, selectedStore.longitude], 12);
     } else {
-      // Otherwise, fit the map to show all available stores
+      // Otherwise, fit the map to show all stores
       if (storeList.length > 0) {
         const bounds = L.latLngBounds(storeList.map(store => [store.latitude, store.longitude]));
         map.fitBounds(bounds, { padding: [50, 50] });
@@ -95,7 +93,7 @@ export function StoreHeatMap({ stores, product, selectedStore, className = "" }:
   const storeList = selectedStore ? [selectedStore] : availableStores;
 
   return (
-    <div className={`w-full h-[500px] rounded-lg overflow-hidden relative ${className}`} style={{ zIndex: 0 }}>
+    <div className={`w-full h-[500px] rounded-lg overflow-hidden relative ${className}`}>
       <MapContainer
         center={[SWEDEN_CENTER.lat, SWEDEN_CENTER.lng]}
         zoom={5}
