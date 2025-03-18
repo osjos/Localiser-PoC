@@ -162,7 +162,7 @@ export default function HomePage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                           <div className="space-y-2">
                             {selectedProduct.imageUrl ? (
-                              <div className="relative w-full h-24">
+                              <div className="relative w-32 h-32">
                                 <img 
                                   src={selectedProduct.imageUrl} 
                                   alt={selectedProduct.name}
@@ -174,7 +174,7 @@ export default function HomePage() {
                                 />
                               </div>
                             ) : (
-                              <div className="w-full h-24 bg-muted rounded-lg border flex items-center justify-center">
+                              <div className="w-32 h-32 bg-muted rounded-lg border flex items-center justify-center">
                                 <span className="text-muted-foreground">No image available</span>
                               </div>
                             )}
