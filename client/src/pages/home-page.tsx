@@ -35,7 +35,7 @@ const hasProductAvailable = (store: Store, product: Product): boolean => {
 // Add this function near the top with other utility functions
 const ProductImage = ({ product }: { product: Product }) => {
   return (
-    <div className="relative w-full h-48">
+    <div className="relative w-full h-28">
       <img 
         src={product.imageUrl} 
         alt={product.name}
@@ -192,7 +192,7 @@ export default function HomePage() {
                             {selectedProduct.imageUrl ? (
                               <ProductImage product={selectedProduct} />
                             ) : (
-                              <div className="w-full h-48 bg-muted rounded-lg border flex items-center justify-center">
+                              <div className="w-full h-28 bg-muted rounded-lg border flex items-center justify-center">
                                 <span className="text-muted-foreground">No image available</span>
                               </div>
                             )}
@@ -272,7 +272,7 @@ export default function HomePage() {
                                 {selectedProduct.imageUrl ? (
                                   <ProductImage product={selectedProduct} />
                                 ) : (
-                                  <div className="w-full h-48 bg-muted rounded-lg border flex items-center justify-center">
+                                  <div className="w-full h-28 bg-muted rounded-lg border flex items-center justify-center">
                                     <span className="text-muted-foreground">No image available</span>
                                   </div>
                                 )}
