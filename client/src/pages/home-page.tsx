@@ -3,26 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Store, Product } from "@shared/schema";
 import { Link } from "wouter";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
-import { Loader2 } from "lucide-react";
-import { StoreHeatMap } from "@/components/ui/store-heat-map";
 import { UnifiedSearch } from "@/components/ui/unified-search";
+import { StoreHeatMap } from "@/components/ui/store-heat-map";
+import { Loader2 } from "lucide-react";
 import { getStoreLogo } from "@/lib/utils";
 
 // Mock function to get consistent inventory status based on store and product IDs
@@ -75,57 +60,42 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <img
-              src="/lokaliser-logo.png"
-              alt="Lokaliser"
-              className="h-8"
-            />
-          </div>
-          {user?.isAdmin ? (
-            <Link href="/admin">
-              <Button variant="outline">Admin Dashboard</Button>
-            </Link>
-          ) : (
-            <Link href="/auth">
-              <Button variant="outline">Login</Button>
-            </Link>
+        <div className="container mx-auto px-4 py-4 flex flex-col items-center justify-center">
+          <img
+            src="/lokaliser-logo.png"
+            alt="Lokaliser"
+            className="h-12 mb-4"
+          />
+          <p className="text-muted-foreground text-sm mb-6">
+            Search for construction materials and stores
+          </p>
+          {stores && products && (
+            <div className="w-full max-w-lg">
+              <UnifiedSearch
+                stores={stores}
+                products={products}
+                onStoreSelect={setSelectedStore}
+                onProductSelect={setSelectedProduct}
+                selectedProduct={selectedProduct}
+              />
+            </div>
           )}
+          <div className="flex justify-end w-full">
+            {user?.isAdmin ? (
+              <Link href="/admin">
+                <Button variant="outline">Admin Dashboard</Button>
+              </Link>
+            ) : (
+              <Link href="/auth">
+                <Button variant="outline">Login</Button>
+              </Link>
+            )}
+          </div>
         </div>
       </header>
 
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-2xl mx-auto space-y-8">
-          <div className="space-y-4">
-            <h2 className="text-3xl font-bold text-center">
-              Find Construction Materials
-            </h2>
-            <p className="text-muted-foreground text-center">
-              Search for stores and check product availability across Sweden
-            </p>
-          </div>
-
-          {stores && products && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Search</CardTitle>
-                <CardDescription>
-                  Search for products or stores across Sweden
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <UnifiedSearch
-                  stores={stores}
-                  products={products}
-                  onStoreSelect={setSelectedStore}
-                  onProductSelect={setSelectedProduct}
-                  selectedProduct={selectedProduct}
-                />
-              </CardContent>
-            </Card>
-          )}
-
           {(selectedProduct || selectedStore) && stores && stores.length > 0 && (
             <Card>
               <CardHeader>
@@ -146,7 +116,6 @@ export default function HomePage() {
               </CardContent>
             </Card>
           )}
-
           <div className="space-y-4">
             {selectedStore ? (
               <Card key={selectedStore.id}>
@@ -175,7 +144,6 @@ export default function HomePage() {
                         <strong>Phone:</strong> {selectedStore.phone}
                       </p>
                     </div>
-
                     {selectedProduct && (
                       <div>
                         <h4 className="font-medium mb-2">Selected Product Availability</h4>
@@ -238,7 +206,6 @@ export default function HomePage() {
                             </p>
                           )}
                         </div>
-
                         {selectedProduct && (
                           <div>
                             <h4 className="font-medium mb-2">Selected Product Availability</h4>
