@@ -30,7 +30,8 @@ import { Loader2, LogOut, Store as StoreIcon, Package } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Link } from "wouter";
 import { ExcelUpload } from "@/components/ui/excel-upload";
-import {ProductExcelUpload} from "@/components/ui/product-excel-upload";
+import { ProductExcelUpload } from "@/components/ui/product-excel-upload";
+import { StoreLogoUpload } from "@/components/ui/store-logo-upload";
 
 export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
@@ -178,6 +179,15 @@ export default function AdminPage() {
                                         <p><strong>Opening Hours:</strong> {store.openingHours}</p>
                                         <p><strong>Chain Affiliation:</strong> {store.chainAffiliation || 'Independent'}</p>
                                       </div>
+
+                                      <div className="mt-4">
+                                        <StoreLogoUpload 
+                                          store={store} 
+                                          onSuccess={() => {
+                                            queryClient.invalidateQueries({ queryKey: ["/api/stores"] });
+                                          }}
+                                        />
+                                      </div>
                                     </div>
                                     <div>
                                       <h4 className="font-medium mb-2">Location</h4>
@@ -227,7 +237,7 @@ export default function AdminPage() {
                                   alt={product.name}
                                   className="w-full h-full object-cover rounded"
                                   onError={(e) => {
-                                    console.log('Image failed to load:', product.imageUrl); // Debug log
+                                    console.log('Image failed to load:', product.imageUrl); 
                                     const target = e.target as HTMLImageElement;
                                     target.src = "https://placehold.co/400x400?text=No+Image";
                                   }}
