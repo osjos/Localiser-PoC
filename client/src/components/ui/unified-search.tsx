@@ -10,12 +10,14 @@ import {
 import { Store, Product } from "@shared/schema";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { hasProductAvailable } from "@/lib/utils";
 
 interface UnifiedSearchProps {
   stores: Store[];
   products: Product[];
   onStoreSelect: (store: Store) => void;
   onProductSelect: (product: Product) => void;
+  selectedProduct: Product | null;
 }
 
 export function UnifiedSearch({
@@ -23,6 +25,7 @@ export function UnifiedSearch({
   products,
   onStoreSelect,
   onProductSelect,
+  selectedProduct,
 }: UnifiedSearchProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -38,11 +41,18 @@ export function UnifiedSearch({
     return () => document.removeEventListener("keydown", down);
   }, []);
 
-  const filteredStores = stores?.filter(
-    (store) =>
-      store.name.toLowerCase().includes(search.toLowerCase()) ||
-      store.city.toLowerCase().includes(search.toLowerCase())
-  ) || [];
+  // Filter stores based on search term and product availability
+  const filteredStores = stores?.filter((store) => {
+    const matchesSearch = store.name.toLowerCase().includes(search.toLowerCase()) ||
+                         store.city.toLowerCase().includes(search.toLowerCase());
+
+    // If a product is selected, only show stores that have the product available
+    if (selectedProduct) {
+      return matchesSearch && hasProductAvailable(store, selectedProduct);
+    }
+
+    return matchesSearch;
+  }) || [];
 
   const filteredProducts = products?.filter(
     (product) =>

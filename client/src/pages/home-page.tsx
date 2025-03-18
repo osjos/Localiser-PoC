@@ -33,6 +33,10 @@ export function getMockInventoryStatus(storeId: number, productId: number): "in_
   return "not_in_stock";
 }
 
+const hasProductAvailable = (store: Store, product: Product): boolean => {
+  return getMockInventoryStatus(store.id, product.id) !== "not_in_stock";
+};
+
 export default function HomePage() {
   const { user } = useAuth();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -115,6 +119,7 @@ export default function HomePage() {
                   products={products}
                   onStoreSelect={setSelectedStore}
                   onProductSelect={setSelectedProduct}
+                  selectedProduct={selectedProduct}
                 />
               </CardContent>
             </Card>
@@ -188,55 +193,56 @@ export default function HomePage() {
                 </CardContent>
               </Card>
             ) : (
-              stores?.map((store) => (
-                <Card key={store.id}>
-                  <CardHeader>
-                    <CardTitle>{store.name}</CardTitle>
-                    <CardDescription>{store.city}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-4">
-                      <div>
-                        <p className="text-sm text-muted-foreground">
-                          {store.streetAddress}, {store.postalCode}
-                        </p>
-                        <p className="text-sm">
-                          <strong>Opening Hours:</strong> {store.openingHours}
-                        </p>
-                        <p className="text-sm">
-                          <strong>Phone:</strong> {store.phone}
-                        </p>
-                      </div>
-
-                      {selectedProduct && (
+              stores?.filter(store => !selectedProduct || hasProductAvailable(store, selectedProduct))
+                .map((store) => (
+                  <Card key={store.id}>
+                    <CardHeader>
+                      <CardTitle>{store.name}</CardTitle>
+                      <CardDescription>{store.city}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
                         <div>
-                          <h4 className="font-medium mb-2">Selected Product Availability</h4>
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Product</TableHead>
-                                <TableHead>Category</TableHead>
-                                <TableHead>Status</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              <TableRow>
-                                <TableCell className="font-medium">
-                                  {selectedProduct.name}
-                                </TableCell>
-                                <TableCell>{selectedProduct.category}</TableCell>
-                                <TableCell>
-                                  {getInventoryStatus(getMockInventoryStatus(store.id, selectedProduct.id))}
-                                </TableCell>
-                              </TableRow>
-                            </TableBody>
-                          </Table>
+                          <p className="text-sm text-muted-foreground">
+                            {store.streetAddress}, {store.postalCode}
+                          </p>
+                          <p className="text-sm">
+                            <strong>Opening Hours:</strong> {store.openingHours}
+                          </p>
+                          <p className="text-sm">
+                            <strong>Phone:</strong> {store.phone}
+                          </p>
                         </div>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))
+
+                        {selectedProduct && (
+                          <div>
+                            <h4 className="font-medium mb-2">Selected Product Availability</h4>
+                            <Table>
+                              <TableHeader>
+                                <TableRow>
+                                  <TableHead>Product</TableHead>
+                                  <TableHead>Category</TableHead>
+                                  <TableHead>Status</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                <TableRow>
+                                  <TableCell className="font-medium">
+                                    {selectedProduct.name}
+                                  </TableCell>
+                                  <TableCell>{selectedProduct.category}</TableCell>
+                                  <TableCell>
+                                    {getInventoryStatus(getMockInventoryStatus(store.id, selectedProduct.id))}
+                                  </TableCell>
+                                </TableRow>
+                              </TableBody>
+                            </Table>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
             )}
           </div>
         </div>

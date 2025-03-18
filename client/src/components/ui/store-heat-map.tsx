@@ -1,7 +1,8 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { Store, Product } from '@shared/schema';
 import { getMockInventoryStatus } from '@/pages/home-page';
+import { hasProductAvailable } from '@/lib/utils';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
@@ -33,8 +34,11 @@ function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; pro
   useEffect(() => {
     if (!map || !stores.length) return;
 
-    // Use either all stores or just the selected store
-    const storeList = selectedStore ? [selectedStore] : stores;
+    // Filter stores to only include those with product available
+    const availableStores = stores.filter(store => hasProductAvailable(store, product));
+
+    // Use either filtered stores or just the selected store
+    const storeList = selectedStore ? [selectedStore] : availableStores;
 
     // Generate heat map data points
     const points = storeList.map(store => {
@@ -56,7 +60,6 @@ function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; pro
       blur: 15,
       maxZoom: 10,
       gradient: {
-        0.2: '#ef4444',  // red (not in stock)
         0.6: '#3b82f6',  // blue (in warehouse)
         1.0: '#22c55e'   // green (in store)
       }
@@ -68,9 +71,9 @@ function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; pro
     if (selectedStore) {
       map.setView([selectedStore.latitude, selectedStore.longitude], 12);
     } else {
-      // Otherwise, fit the map to show all stores
-      if (stores.length > 0) {
-        const bounds = L.latLngBounds(stores.map(store => [store.latitude, store.longitude]));
+      // Otherwise, fit the map to show all available stores
+      if (storeList.length > 0) {
+        const bounds = L.latLngBounds(storeList.map(store => [store.latitude, store.longitude]));
         map.fitBounds(bounds, { padding: [50, 50] });
       }
     }
@@ -84,8 +87,11 @@ function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; pro
 }
 
 export function StoreHeatMap({ stores, product, selectedStore, className = "" }: StoreHeatMapProps) {
-  // Use either all stores or just the selected store for markers
-  const storeList = selectedStore ? [selectedStore] : stores;
+  // Filter stores to only include those with product available
+  const availableStores = stores.filter(store => hasProductAvailable(store, product));
+
+  // Use either filtered stores or just the selected store for markers
+  const storeList = selectedStore ? [selectedStore] : availableStores;
 
   return (
     <div className={`w-full h-[500px] rounded-lg overflow-hidden relative ${className}`} style={{ zIndex: 0 }}>
@@ -124,12 +130,6 @@ export function StoreHeatMap({ stores, product, selectedStore, className = "" }:
                         <div className="flex items-center gap-2">
                           <span className="w-3 h-3 rounded-full bg-blue-500"></span>
                           <span className="text-xs">In Warehouse</span>
-                        </div>
-                      )}
-                      {status === "not_in_stock" && (
-                        <div className="flex items-center gap-2">
-                          <span className="w-3 h-3 rounded-full bg-red-500"></span>
-                          <span className="text-xs">Not In Stock</span>
                         </div>
                       )}
                     </div>
