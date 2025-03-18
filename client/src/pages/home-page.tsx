@@ -159,26 +159,55 @@ export default function HomePage() {
                     {selectedProduct && (
                       <div>
                         <h4 className="font-medium mb-2">Selected Product Availability</h4>
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Product</TableHead>
-                              <TableHead>Category</TableHead>
-                              <TableHead>Status</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            <TableRow>
-                              <TableCell className="font-medium">
-                                {selectedProduct.name}
-                              </TableCell>
-                              <TableCell>{selectedProduct.category}</TableCell>
-                              <TableCell>
-                                {getInventoryStatus(getMockInventoryStatus(selectedStore.id, selectedProduct.id))}
-                              </TableCell>
-                            </TableRow>
-                          </TableBody>
-                        </Table>
+                        <div className="grid md:grid-cols-2 gap-4 mb-4">
+                          <div className="space-y-2">
+                            {selectedProduct.imageUrl ? (
+                              <div className="relative w-full aspect-square">
+                                <img 
+                                  src={selectedProduct.imageUrl} 
+                                  alt={selectedProduct.name}
+                                  className="w-full h-full object-cover rounded-lg border"
+                                  onError={(e) => {
+                                    console.log('Image failed to load:', selectedProduct.imageUrl);
+                                    const target = e.target as HTMLImageElement;
+                                    target.src = "https://placehold.co/400x400?text=No+Image";
+                                  }}
+                                />
+                              </div>
+                            ) : (
+                              <div className="w-full aspect-square bg-muted rounded-lg border flex items-center justify-center">
+                                <span className="text-muted-foreground">No image available</span>
+                              </div>
+                            )}
+                            {selectedProduct.specifications && (
+                              <p className="text-sm text-muted-foreground">
+                                {selectedProduct.specifications}
+                              </p>
+                            )}
+                          </div>
+                          <div>
+                            <Table>
+                              <TableHeader>
+                                <TableRow>
+                                  <TableHead>Product</TableHead>
+                                  <TableHead>Category</TableHead>
+                                  <TableHead>Status</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                <TableRow>
+                                  <TableCell className="font-medium">
+                                    {selectedProduct.name}
+                                  </TableCell>
+                                  <TableCell>{selectedProduct.category}</TableCell>
+                                  <TableCell>
+                                    {getInventoryStatus(getMockInventoryStatus(selectedStore.id, selectedProduct.id))}
+                                  </TableCell>
+                                </TableRow>
+                              </TableBody>
+                            </Table>
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>
