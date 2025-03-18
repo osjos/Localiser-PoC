@@ -60,35 +60,37 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b">
-        <div className="container mx-auto px-4 py-4 flex flex-col items-center justify-center">
-          <img
-            src="/lokaliser-logo.png"
-            alt="Lokaliser"
-            className="h-12 mb-4"
-          />
-          <p className="text-muted-foreground text-sm mb-6">
-            Search for construction materials and stores
-          </p>
-          {stores && products && (
-            <div className="w-full max-w-lg">
-              <UnifiedSearch
-                stores={stores}
-                products={products}
-                onStoreSelect={setSelectedStore}
-                onProductSelect={setSelectedProduct}
-                selectedProduct={selectedProduct}
-              />
-            </div>
-          )}
-          <div className="flex justify-end w-full">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex justify-end mb-4">
             {user?.isAdmin ? (
               <Link href="/admin">
-                <Button variant="outline">Admin Dashboard</Button>
+                <Button variant="outline" size="sm">Admin Dashboard</Button>
               </Link>
             ) : (
               <Link href="/auth">
-                <Button variant="outline">Login</Button>
+                <Button variant="outline" size="sm">Login</Button>
               </Link>
+            )}
+          </div>
+          <div className="flex flex-col items-center">
+            <img
+              src="/lokaliser-logo.png"
+              alt="Lokaliser"
+              className="h-12 mb-4"
+            />
+            <p className="text-muted-foreground text-sm mb-6">
+              Search for construction materials and stores
+            </p>
+            {stores && products && (
+              <div className="w-full max-w-lg">
+                <UnifiedSearch
+                  stores={stores}
+                  products={products}
+                  onStoreSelect={setSelectedStore}
+                  onProductSelect={setSelectedProduct}
+                  selectedProduct={selectedProduct}
+                />
+              </div>
             )}
           </div>
         </div>
