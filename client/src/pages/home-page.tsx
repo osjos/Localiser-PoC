@@ -9,6 +9,15 @@ import { UnifiedSearch } from "@/components/ui/unified-search";
 import { StoreHeatMap } from "@/components/ui/store-heat-map";
 import { Loader2 } from "lucide-react";
 import { getStoreLogo } from "@/lib/utils";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
 
 // Mock function to get consistent inventory status based on store and product IDs
 export function getMockInventoryStatus(storeId: number, productId: number): "in_store" | "in_warehouse" | "not_in_stock" {
@@ -118,6 +127,7 @@ export default function HomePage() {
               </CardContent>
             </Card>
           )}
+
           <div className="space-y-4">
             {selectedStore ? (
               <Card key={selectedStore.id}>
