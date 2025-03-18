@@ -170,6 +170,10 @@ export default function HomePage() {
                                   onError={(e) => {
                                     const target = e.target as HTMLImageElement;
                                     target.src = "/placeholder.png";
+                                    console.log('Product image failed to load:', {
+                                      product: selectedProduct.name,
+                                      attemptedUrl: selectedProduct.imageUrl
+                                    });
                                   }}
                                 />
                               </div>
