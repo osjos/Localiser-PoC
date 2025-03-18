@@ -7,10 +7,19 @@ import xlsx from "xlsx";
 import path from 'path';
 import fs from 'fs/promises';
 
+// Configure multer for file uploads
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+  fileFilter: (_req, file, cb) => {
+    // Accept only image files
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
   },
 });
 
@@ -160,17 +169,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const store = await storage.getStore(parseInt(req.params.id));
       if (!store) return res.status(404).send("Store not found");
+      if (!store.chainAffiliation) return res.status(400).send("Store has no chain affiliation");
 
       // Ensure the directory exists
       const logoDir = path.join(process.cwd(), 'client', 'public', 'logos');
-      await fs.promises.mkdir(logoDir, { recursive: true });
+      await fs.mkdir(logoDir, { recursive: true });
 
       // Generate filename based on chain affiliation
       const filename = `${store.chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`;
       const filepath = path.join(logoDir, filename);
 
       // Write the file
-      await fs.promises.writeFile(filepath, req.file.buffer);
+      await fs.writeFile(filepath, req.file.buffer);
 
       res.json({ success: true, filename });
     } catch (error) {

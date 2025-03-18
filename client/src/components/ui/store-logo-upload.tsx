@@ -21,8 +21,13 @@ export function StoreLogoUpload({ store, onSuccess }: StorageLogoUploadProps) {
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await apiRequest('POST', `/api/store/${store.id}/logo`, formData);
-      
+      // Use fetch directly since apiRequest doesn't handle FormData properly
+      const response = await fetch(`/api/store/${store.id}/logo`, {
+        method: 'POST',
+        body: formData,
+        credentials: 'include',
+      });
+
       if (!response.ok) {
         throw new Error('Failed to upload logo');
       }
