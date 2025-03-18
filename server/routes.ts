@@ -164,8 +164,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Inventory routes
   app.get("/api/inventory/:storeId", async (req, res) => {
-    const inventory = await storage.getInventory(parseInt(req.params.storeId));
-    res.json(inventory);
+    try {
+      const storeId = parseInt(req.params.storeId);
+      if (isNaN(storeId)) {
+        return res.status(400).json({ error: "Invalid store ID" });
+      }
+      const inventory = await storage.getInventory(storeId);
+      res.json(inventory);
+    } catch (error) {
+      console.error('Error fetching inventory:', error);
+      res.status(500).json({ error: "Failed to fetch inventory" });
+    }
   });
 
   app.post("/api/inventory", async (req, res) => {

@@ -88,7 +88,7 @@ export default function HomePage() {
   // Add query for product inventory when a product is selected
   const { data: productInventory } = useQuery({
     queryKey: ["/api/inventory/product", selectedProduct?.id],
-    enabled: !!selectedProduct,
+    enabled: !!selectedProduct?.id, // Only run query when we have a valid product ID
   });
 
 
