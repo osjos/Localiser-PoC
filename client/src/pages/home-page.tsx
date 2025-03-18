@@ -36,8 +36,8 @@ const hasProductAvailable = (store: Store, product: Product): boolean => {
 const ProductImage = ({ product }: { product: Product }) => {
   return (
     <div className="relative w-full h-28">
-      <img 
-        src={product.imageUrl} 
+      <img
+        src={product.imageUrl}
         alt={product.name}
         className="w-full h-full object-contain rounded-lg border bg-white p-2"
         onError={(e) => {
@@ -76,11 +76,11 @@ export default function HomePage() {
   const getInventoryStatus = (status: string) => {
     switch (status) {
       case "in_store":
-        return <Badge className="bg-green-500">In Store</Badge>;
+        return <Badge className="bg-green-500">In Stock</Badge>;
       case "in_warehouse":
-        return <Badge variant="outline" className="border-blue-500 text-blue-500">In Warehouse</Badge>;
+        return <Badge variant="outline" className="border-blue-500 text-blue-500">Order</Badge>;
       case "not_in_stock":
-        return <Badge variant="destructive">Not In Stock</Badge>;
+        return <Badge variant="destructive">N/A</Badge>;
       default:
         return null;
     }
@@ -140,7 +140,7 @@ export default function HomePage() {
               <CardHeader>
                 <CardTitle>Store Map</CardTitle>
                 <CardDescription>
-                  {selectedProduct ? 
+                  {selectedProduct ?
                     `View availability for ${selectedProduct.name} across all stores` :
                     `View store location${selectedStore ? '' : 's'}`
                   }
