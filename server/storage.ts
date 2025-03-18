@@ -1,8 +1,8 @@
 import { users, stores, products, inventory } from "@shared/schema";
 import type { User, Store, Product, Inventory, InsertUser, InsertStore, InsertProduct, InsertInventory } from "@shared/schema";
-import session from "express-session";
+import * as session from "express-session";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import connectPg from "connect-pg-simple";
 import { pool } from "./db";
 
@@ -34,11 +34,11 @@ export interface IStorage {
   createInventory(inventory: InsertInventory): Promise<Inventory>;
   getInventoryByProductAndStore(productId: number, storeId: number): Promise<Inventory[]>;
 
-  sessionStore: session.SessionStore;
+  sessionStore: session.Store;
 }
 
 export class DatabaseStorage implements IStorage {
-  sessionStore: session.SessionStore;
+  sessionStore: session.Store;
 
   constructor() {
     this.sessionStore = new PostgresSessionStore({
@@ -49,18 +49,18 @@ export class DatabaseStorage implements IStorage {
 
   // User operations
   async getUser(id: number): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user;
+    const results = await db.select().from(users).where(eq(users.id, id));
+    return results[0];
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
-    return user;
+    const results = await db.select().from(users).where(eq(users.username, username));
+    return results[0];
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const [user] = await db.insert(users).values(insertUser).returning();
-    return user;
+    const results = await db.insert(users).values(insertUser).returning();
+    return results[0];
   }
 
   // Store operations
@@ -69,23 +69,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getStore(id: number): Promise<Store | undefined> {
-    const [store] = await db.select().from(stores).where(eq(stores.id, id));
-    return store;
+    const results = await db.select().from(stores).where(eq(stores.id, id));
+    return results[0];
   }
 
   async createStore(store: InsertStore): Promise<Store> {
-    const [newStore] = await db.insert(stores).values(store).returning();
-    return newStore;
+    const results = await db.insert(stores).values(store).returning();
+    return results[0];
   }
 
   async updateStore(id: number, store: Partial<Store>): Promise<Store> {
-    const [updated] = await db
+    const results = await db
       .update(stores)
       .set(store)
       .where(eq(stores.id, id))
       .returning();
-    if (!updated) throw new Error("Store not found");
-    return updated;
+    if (!results[0]) throw new Error("Store not found");
+    return results[0];
   }
 
   async deleteStore(id: number): Promise<void> {
@@ -98,23 +98,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getProduct(id: number): Promise<Product | undefined> {
-    const [product] = await db.select().from(products).where(eq(products.id, id));
-    return product;
+    const results = await db.select().from(products).where(eq(products.id, id));
+    return results[0];
   }
 
   async createProduct(product: InsertProduct): Promise<Product> {
-    const [newProduct] = await db.insert(products).values(product).returning();
-    return newProduct;
+    const results = await db.insert(products).values(product).returning();
+    return results[0];
   }
 
   async updateProduct(id: number, product: Partial<Product>): Promise<Product> {
-    const [updated] = await db
+    const results = await db
       .update(products)
       .set(product)
       .where(eq(products.id, id))
       .returning();
-    if (!updated) throw new Error("Product not found");
-    return updated;
+    if (!results[0]) throw new Error("Product not found");
+    return results[0];
   }
 
   async deleteProduct(id: number): Promise<void> {
@@ -130,26 +130,30 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createInventory(inv: InsertInventory): Promise<Inventory> {
-    const [newInventory] = await db.insert(inventory).values(inv).returning();
-    return newInventory;
+    const results = await db.insert(inventory).values(inv).returning();
+    return results[0];
   }
 
   async updateInventory(id: number, inv: Partial<Inventory>): Promise<Inventory> {
-    const [updated] = await db
+    const results = await db
       .update(inventory)
       .set(inv)
       .where(eq(inventory.id, id))
       .returning();
-    if (!updated) throw new Error("Inventory not found");
-    return updated;
+    if (!results[0]) throw new Error("Inventory not found");
+    return results[0];
   }
 
   async getInventoryByProductAndStore(productId: number, storeId: number): Promise<Inventory[]> {
     return await db
       .select()
       .from(inventory)
-      .where(eq(inventory.productId, productId))
-      .where(eq(inventory.storeId, storeId));
+      .where(
+        and(
+          eq(inventory.productId, productId),
+          eq(inventory.storeId, storeId)
+        )
+      );
   }
 }
 

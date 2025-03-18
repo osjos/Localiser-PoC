@@ -7,13 +7,35 @@ import xlsx from "xlsx";
 import path from 'path';
 import fs from 'fs/promises';
 
+interface ExcelStoreRow {
+  Name: string;
+  "Street Address": string;
+  "Postal Code": string;
+  City: string;
+  "Phone Number": string;
+  "Opening Hours": string;
+  Latitude: string;
+  Longitude: string;
+  "Chain Affiliation"?: string;
+}
+
+interface ExcelProductRow {
+  Name: string;
+  "Article Number": string;
+  Description?: string;
+  Category?: string;
+  "Image URL"?: string;
+  Brand?: string;
+  Specifications?: string;
+}
+
 // Configure multer for file uploads
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: 5 * 1024 * 1024, // 5MB limit
   },
-  fileFilter: (_req, file, cb) => {
+  fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
     // Accept only image files
     if (file.mimetype.startsWith('image/')) {
       cb(null, true);
@@ -39,7 +61,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const workbook = xlsx.read(req.file.buffer);
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const data = xlsx.utils.sheet_to_json(worksheet);
+      const data = xlsx.utils.sheet_to_json<ExcelStoreRow>(worksheet);
 
       let imported = 0;
       for (const row of data) {
@@ -115,23 +137,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const workbook = xlsx.read(req.file.buffer);
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const data = xlsx.utils.sheet_to_json(worksheet);
-
-      console.log('Product data from Excel:', data); // Debug log
+      const data = xlsx.utils.sheet_to_json<ExcelProductRow>(worksheet);
 
       let imported = 0;
       for (const row of data) {
         const product = {
           name: row.Name,
           articleNumber: row["Article Number"],
-          description: row.Description || row["Description (optional)"] || "",
-          category: row.Category || row["Category (optional)"] || "",
-          imageUrl: row["Image URL"] || row["Image URL (optional)"] || "",
-          brand: row.Brand || row["Brand (optional)"] || "",
-          specifications: row.Specifications || row["Specifications (optional)"] || "",
+          description: row.Description || "",
+          category: row.Category || "",
+          imageUrl: row["Image URL"] || "",
+          brand: row.Brand || "",
+          specifications: row.Specifications || "",
         };
 
-        console.log('Processing product:', product); // Debug log
         await storage.createProduct(product);
         imported++;
       }
@@ -142,7 +161,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(400).send("Failed to process Excel file. Please check the format.");
     }
   });
-
 
   // Inventory routes
   app.get("/api/inventory/:storeId", async (req, res) => {
