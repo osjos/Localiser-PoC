@@ -109,7 +109,7 @@ export function StoreHeatMap({ stores, product, selectedStore, className = "" }:
   };
 
   return (
-    <div className={`w-full h-[500px] rounded-lg overflow-hidden relative ${className}`}>
+    <div className={`w-full h-[500px] rounded-lg overflow-hidden relative ${className}`} style={{ zIndex: 1 }}>
       <MapContainer
         center={[SWEDEN_CENTER.lat, SWEDEN_CENTER.lng]}
         zoom={5}
