@@ -19,20 +19,9 @@ interface ExcelStoreRow {
   "Chain Affiliation"?: string;
 }
 
-interface ExcelProductRow {
-  Name: string;
-  "Article Number": string;
-  Description?: string;
-  Category?: string;
-  "Image URL"?: string;
-  Brand?: string;
-  Specifications?: string;
-}
-
 export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
 
-  // Store routes
   app.get("/api/stores", async (_req, res) => {
     const stores = await storage.getStores();
     res.json(stores);
@@ -52,36 +41,82 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Processing Excel file:', {
         originalName: req.file.originalname,
         mimeType: req.file.mimetype,
-        size: req.file.size
+        size: req.file.size,
+        buffer: req.file.buffer ? 'Buffer present' : 'No buffer'
       });
 
+      // Read the Excel file
       const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
+
+      // Validate workbook structure
+      if (!workbook.SheetNames.length) {
+        throw new Error('Excel file contains no sheets');
+      }
+
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const data = xlsx.utils.sheet_to_json<ExcelStoreRow>(worksheet);
+      if (!worksheet) {
+        throw new Error('Could not read worksheet');
+      }
+
+      // Convert to JSON with specific headers
+      const data = xlsx.utils.sheet_to_json<ExcelStoreRow>(worksheet, {
+        raw: false,
+        dateNF: 'yyyy-mm-dd'
+      });
+
+      console.log('Parsed Excel data:', {
+        rowCount: data.length,
+        sampleRow: data[0] ? JSON.stringify(data[0]) : 'No data'
+      });
+
+      if (!data.length) {
+        throw new Error('No data found in Excel file');
+      }
 
       let imported = 0;
       const errors = [];
 
       for (const row of data) {
         try {
-          await storage.createStore({
-            name: row.Name,
-            streetAddress: row["Street Address"],
-            postalCode: row["Postal Code"],
-            city: row.City,
-            phone: row["Phone Number"],
-            openingHours: row["Opening Hours"],
-            latitude: parseFloat(row.Latitude || '0'),
-            longitude: parseFloat(row.Longitude || '0'),
-            chainAffiliation: row["Chain Affiliation"] || null,
-          });
+          // Validate required fields
+          if (!row.Name || !row["Street Address"] || !row.City) {
+            throw new Error('Missing required fields (Name, Street Address, or City)');
+          }
+
+          // Convert latitude/longitude to numbers, defaulting to 0 if invalid
+          const latitude = parseFloat(row.Latitude || '0') || 0;
+          const longitude = parseFloat(row.Longitude || '0') || 0;
+
+          const store = {
+            name: row.Name.trim(),
+            streetAddress: row["Street Address"].trim(),
+            postalCode: (row["Postal Code"] || '').trim(),
+            city: row.City.trim(),
+            phone: (row["Phone Number"] || '').trim(),
+            openingHours: (row["Opening Hours"] || '').trim(),
+            latitude,
+            longitude,
+            chainAffiliation: row["Chain Affiliation"] ? row["Chain Affiliation"].trim() : null,
+          };
+
+          console.log('Attempting to create store:', store);
+
+          await storage.createStore(store);
           imported++;
+          console.log(`Successfully imported store: ${store.name}`);
         } catch (error: any) {
-          errors.push(`Row ${imported + 1}: ${error.message}`);
+          const errorMsg = `Row ${imported + 1}: ${error.message}`;
+          console.error(errorMsg, { row });
+          errors.push(errorMsg);
         }
       }
 
-      res.json({ imported, errors: errors.length ? errors : undefined });
+      console.log(`Import completed: ${imported} stores imported, ${errors.length} errors`);
+      res.json({ 
+        imported, 
+        success: true,
+        errors: errors.length ? errors : undefined
+      });
     } catch (error: any) {
       console.error('Excel processing error:', error);
       res.status(500).json({ error: error.message });
@@ -141,7 +176,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Store logo upload endpoint
   app.post("/api/store/:id/logo", upload.image.single('file'), async (req, res) => {
     if (!req.user?.isAdmin) return res.sendStatus(403);
     if (!req.file) return res.status(400).send("No file uploaded or invalid file type");
@@ -166,7 +200,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Standard CRUD routes
   app.post("/api/stores", async (req, res) => {
     if (!req.user?.isAdmin) return res.sendStatus(403);
     const store = await storage.createStore(req.body);
@@ -185,7 +218,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.sendStatus(204);
   });
 
-  // Product routes
   app.get("/api/products", async (_req, res) => {
     const products = await storage.getProducts();
     res.json(products);
@@ -209,7 +241,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.sendStatus(204);
   });
 
-  // Inventory routes
   app.get("/api/inventory/:storeId", async (req, res) => {
     try {
       const storeId = parseInt(req.params.storeId);
