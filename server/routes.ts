@@ -55,36 +55,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/stores/upload", upload.single('file'), async (req, res) => {
-    if (!req.user?.isAdmin) return res.sendStatus(403);
-    if (!req.file) return res.status(400).send("No file uploaded");
-
     try {
+      if (!req.user?.isAdmin) {
+        console.error('Upload attempted without admin privileges');
+        return res.status(403).json({ error: "Admin privileges required" });
+      }
+      
+      if (!req.file) {
+        console.error('Upload attempted without file');
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+
+      console.log('Processing Excel file upload...');
       const workbook = xlsx.read(req.file.buffer);
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const data = xlsx.utils.sheet_to_json<ExcelStoreRow>(worksheet);
 
       let imported = 0;
       for (const row of data) {
-        const store = {
-          name: row.Name,
-          streetAddress: row["Street Address"],
-          postalCode: row["Postal Code"],
-          city: row.City,
-          phone: row["Phone Number"],
-          openingHours: row["Opening Hours"],
-          latitude: parseFloat(row.Latitude),
-          longitude: parseFloat(row.Longitude),
-          chainAffiliation: row["Chain Affiliation"] || null,
-        };
+        try {
+          const store = {
+            name: row.Name,
+            streetAddress: row["Street Address"],
+            postalCode: row["Postal Code"],
+            city: row.City,
+            phone: row["Phone Number"],
+            openingHours: row["Opening Hours"],
+            latitude: parseFloat(row.Latitude),
+            longitude: parseFloat(row.Longitude),
+            chainAffiliation: row["Chain Affiliation"] || null,
+          };
 
-        await storage.createStore(store);
-        imported++;
+          await storage.createStore(store);
+          imported++;
+          console.log(`Imported store: ${store.name}`);
+        } catch (rowError) {
+          console.error('Error importing row:', rowError, row);
+        }
       }
 
-      res.json({ imported });
+      console.log(`Successfully imported ${imported} stores`);
+      res.json({ imported, success: true });
     } catch (error) {
       console.error('Excel upload error:', error);
-      res.status(400).send("Failed to process Excel file. Please check the format.");
+      res.status(500).json({ 
+        error: "Failed to process Excel file",
+        details: error.message 
+      });
     }
   });
 
