@@ -59,13 +59,12 @@ app.use((req, res, next) => {
       serveStatic(app);
     }
 
-    const port = 5000;
+    const port = process.env.PORT ? parseInt(process.env.PORT) : 5000;
     server.listen({
-      port: process.env.PORT || port,
+      port,
       host: "0.0.0.0",
-      reusePort: true,
     }, () => {
-      log(`serving on port ${process.env.PORT || port}`);
+      log(`serving on port ${port}`);
     });
   } catch (error) {
     console.error("Failed to initialize server:", error);
