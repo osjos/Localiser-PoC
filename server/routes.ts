@@ -36,11 +36,13 @@ const upload = multer({
     fileSize: 5 * 1024 * 1024, // 5MB limit
   },
   fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-    // Accept only image files
-    if (file.mimetype.startsWith('image/')) {
+    // Accept Excel files and images
+    if (file.mimetype.startsWith('image/') || 
+        file.mimetype === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+        file.mimetype === 'application/vnd.ms-excel') {
       cb(null, true);
     } else {
-      cb(new Error('Only image files are allowed'));
+      cb(new Error('Only Excel files and images are allowed'));
     }
   },
 });
