@@ -34,9 +34,9 @@ const upload = {
   excel: multer({
     storage: multer.memoryStorage(),
     limits: {
-      fileSize: 10 * 1024 * 1024, // 10MB limit
+      fileSize: 10 * 1024 * 1024 // 10MB limit
     },
-    fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+    fileFilter: (_req, file, cb) => {
       const validMimeTypes = [
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'application/vnd.ms-excel',
@@ -63,9 +63,9 @@ const upload = {
   image: multer({
     storage: multer.memoryStorage(),
     limits: {
-      fileSize: 5 * 1024 * 1024, // 5MB limit
+      fileSize: 5 * 1024 * 1024 // 5MB limit
     },
-    fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+    fileFilter: (_req, file, cb) => {
       if (file.mimetype.startsWith('image/')) {
         cb(null, true);
       } else {
@@ -88,7 +88,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(stores);
   });
 
-  // Excel upload routes
   app.post("/api/stores/upload", upload.excel.single('file'), async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
