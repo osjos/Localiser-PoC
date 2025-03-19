@@ -1,8 +1,8 @@
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Upload } from "lucide-react";
-import { Button } from "./button";
 
 interface ExcelUploadProps {
   endpoint: string;
