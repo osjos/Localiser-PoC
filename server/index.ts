@@ -64,7 +64,10 @@ app.use((req, res, next) => {
       port,
       host: "0.0.0.0",
     }, () => {
-      log(`serving on port ${port}`);
+      log(`Server started on http://0.0.0.0:${port}`);
+      if (process.env.NODE_ENV === 'production') {
+        log('Running in production mode');
+      }
     });
   } catch (error) {
     console.error("Failed to initialize server:", error);
