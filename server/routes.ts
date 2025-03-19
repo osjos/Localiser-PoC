@@ -29,50 +29,55 @@ interface ExcelProductRow {
   Specifications?: string;
 }
 
-// Configure multer for Excel uploads with more specific MIME type checks
-const excelUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB limit
-  },
-  fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-    const validMimeTypes = [
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
-      'application/vnd.ms-excel', // .xls
-      'application/octet-stream', // Some systems send Excel files as octet-stream
-      'application/vnd.oasis.opendocument.spreadsheet' // .ods
-    ];
+// Create separate instances of multer for different upload types
+const upload = {
+  excel: multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 10 * 1024 * 1024, // 10MB limit
+    },
+    fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+      const validMimeTypes = [
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.ms-excel',
+        'application/octet-stream',
+        'application/vnd.oasis.opendocument.spreadsheet'
+      ];
 
-    const isExcel = validMimeTypes.includes(file.mimetype) || 
-                    file.originalname.endsWith('.xlsx') || 
-                    file.originalname.endsWith('.xls');
+      const isExcel = validMimeTypes.includes(file.mimetype) || 
+                     file.originalname.toLowerCase().endsWith('.xlsx') || 
+                     file.originalname.toLowerCase().endsWith('.xls');
 
-    if (isExcel) {
-      cb(null, true);
-    } else {
-      console.error('Invalid file upload attempt:', {
-        filename: file.originalname,
-        mimetype: file.mimetype
-      });
-      cb(new Error(`Invalid file type. Expected Excel file, got ${file.mimetype}`));
+      if (isExcel) {
+        cb(null, true);
+      } else {
+        console.error('Excel upload rejected:', {
+          filename: file.originalname,
+          mimetype: file.mimetype
+        });
+        cb(null, false);
+      }
     }
-  },
-});
+  }),
 
-// Configure multer for image uploads
-const imageUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB limit
-  },
-  fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-    if (file.mimetype.startsWith('image/')) {
-      cb(null, true);
-    } else {
-      cb(new Error('Only image files are allowed'));
+  image: multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      fileSize: 5 * 1024 * 1024, // 5MB limit
+    },
+    fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+      if (file.mimetype.startsWith('image/')) {
+        cb(null, true);
+      } else {
+        console.error('Image upload rejected:', {
+          filename: file.originalname,
+          mimetype: file.mimetype
+        });
+        cb(null, false);
+      }
     }
-  },
-});
+  })
+};
 
 export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
@@ -84,38 +89,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Excel upload routes
-  app.post("/api/stores/upload", excelUpload.single('file'), async (req, res) => {
+  app.post("/api/stores/upload", upload.excel.single('file'), async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
-        console.error('Upload attempted without admin privileges');
         return res.status(403).json({ error: "Admin privileges required" });
       }
 
       if (!req.file) {
-        console.error('Upload attempted without file');
-        return res.status(400).json({ error: "No file uploaded" });
+        return res.status(400).json({ error: "No file uploaded or invalid file type" });
       }
 
-      console.log('Processing Excel file upload...', {
+      console.log('Processing Excel file upload:', {
         filename: req.file.originalname,
         size: req.file.size,
         mimetype: req.file.mimetype
       });
 
       const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
-      if (!workbook.SheetNames.length) {
-        throw new Error('Excel file contains no sheets');
-      }
-
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      if (!worksheet) {
-        throw new Error('Could not read worksheet');
-      }
-
       const data = xlsx.utils.sheet_to_json<ExcelStoreRow>(worksheet);
-      if (!data.length) {
-        throw new Error('No data found in Excel file');
-      }
 
       let imported = 0;
       const errors = [];
@@ -140,7 +132,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           await storage.createStore(store);
           imported++;
-          console.log(`Imported store: ${store.name}`);
         } catch (error: any) {
           const errorMsg = `Error in row ${imported + 1}: ${error.message}`;
           console.error(errorMsg, row);
@@ -148,7 +139,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      console.log(`Import completed: ${imported} stores imported, ${errors.length} errors`);
       res.json({ 
         imported, 
         success: true,
@@ -160,9 +150,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/products/upload", excelUpload.single('file'), async (req, res) => {
+  app.post("/api/products/upload", upload.excel.single('file'), async (req, res) => {
     if (!req.user?.isAdmin) return res.sendStatus(403);
-    if (!req.file) return res.status(400).send("No file uploaded");
+
+    if (!req.file) {
+      return res.status(400).json({ error: "No file uploaded or invalid file type" });
+    }
 
     try {
       console.log('Processing product Excel upload:', {
@@ -176,47 +169,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const data = xlsx.utils.sheet_to_json<ExcelProductRow>(worksheet);
 
       let imported = 0;
-      for (const row of data) {
-        const product = {
-          name: row.Name,
-          articleNumber: row["Article Number"],
-          description: row.Description || "",
-          category: row.Category || "",
-          imageUrl: row["Image URL"] || "",
-          brand: row.Brand || "",
-          specifications: row.Specifications || "",
-        };
+      const errors = [];
 
-        await storage.createProduct(product);
-        imported++;
+      for (const row of data) {
+        try {
+          const product = {
+            name: row.Name,
+            articleNumber: row["Article Number"],
+            description: row.Description || "",
+            category: row.Category || "",
+            imageUrl: row["Image URL"] || "",
+            brand: row.Brand || "",
+            specifications: row.Specifications || "",
+          };
+
+          await storage.createProduct(product);
+          imported++;
+        } catch (error: any) {
+          const errorMsg = `Error in row ${imported + 1}: ${error.message}`;
+          console.error(errorMsg, row);
+          errors.push(errorMsg);
+        }
       }
 
-      res.json({ imported });
-    } catch (error) {
+      res.json({ 
+        imported,
+        success: true,
+        errors: errors.length ? errors : undefined
+      });
+    } catch (error: any) {
       console.error('Excel upload error:', error);
-      res.status(400).send("Failed to process Excel file. Please check the format.");
+      res.status(500).json({ error: error.message });
     }
   });
 
   // Store logo upload endpoint
-  app.post("/api/store/:id/logo", imageUpload.single('file'), async (req, res) => {
+  app.post("/api/store/:id/logo", upload.image.single('file'), async (req, res) => {
     if (!req.user?.isAdmin) return res.sendStatus(403);
-    if (!req.file) return res.status(400).send("No file uploaded");
+    if (!req.file) return res.status(400).send("No file uploaded or invalid file type");
 
     try {
       const store = await storage.getStore(parseInt(req.params.id));
       if (!store) return res.status(404).send("Store not found");
       if (!store.chainAffiliation) return res.status(400).send("Store has no chain affiliation");
 
-      // Ensure the directory exists
       const logoDir = path.join(process.cwd(), 'client', 'public', 'logos');
       await fs.mkdir(logoDir, { recursive: true });
 
-      // Generate filename based on chain affiliation
       const filename = `${store.chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`;
       const filepath = path.join(logoDir, filename);
 
-      // Write the file
       await fs.writeFile(filepath, req.file.buffer);
 
       res.json({ success: true, filename });
