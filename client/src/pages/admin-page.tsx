@@ -62,25 +62,34 @@ const ExcelUpload = () => {
     formData.append('file', file);
 
     try {
-      const response = await apiRequest("POST", "/api/stores/upload", formData);
-      console.log('Upload response:', response);
+      const response = await fetch('/api/stores/upload', {
+        method: 'POST',
+        body: formData,
+        credentials: 'include', // Include cookies for auth
+      });
 
-      if (response.errors?.length) {
-        console.error('Upload completed with errors:', response.errors);
+      if (!response.ok) {
+        throw new Error(`Upload failed with status ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log('Upload response:', data);
+
+      if (data.errors?.length) {
+        console.error('Upload completed with errors:', data.errors);
         toast({
           variant: "destructive",
           title: "Upload failed",
-          description: `Failed to import some stores. ${response.errors[0]}`,
+          description: `Failed to import some stores. ${data.errors[0]}`,
         });
       } else {
-        console.log(`Successfully imported ${response.imported} stores`);
+        console.log(`Successfully imported ${data.imported} stores`);
         toast({
           title: "Upload successful",
-          description: `Successfully imported ${response.imported} stores`,
+          description: `Successfully imported ${data.imported} stores`,
         });
+        queryClient.invalidateQueries({ queryKey: ["/api/stores"] });
       }
-
-      queryClient.invalidateQueries({ queryKey: ["/api/stores"] });
     } catch (error) {
       console.error('Failed to upload Excel file:', error);
       toast({
@@ -90,7 +99,6 @@ const ExcelUpload = () => {
       });
     } finally {
       setIsUploading(false);
-      // Reset the file input
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
