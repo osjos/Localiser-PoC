@@ -61,11 +61,11 @@ app.use((req, res, next) => {
 
     const port = 5000;
     server.listen({
-      port,
+      port: process.env.PORT || port,
       host: "0.0.0.0",
       reusePort: true,
     }, () => {
-      log(`serving on port ${port}`);
+      log(`serving on port ${process.env.PORT || port}`);
     });
   } catch (error) {
     console.error("Failed to initialize server:", error);
