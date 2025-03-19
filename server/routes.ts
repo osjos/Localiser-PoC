@@ -2,10 +2,10 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
-import multer from "multer";
 import xlsx from "xlsx";
 import path from 'path';
 import fs from 'fs/promises';
+import { upload } from "./upload";
 
 interface ExcelStoreRow {
   Name: string;
@@ -29,56 +29,6 @@ interface ExcelProductRow {
   Specifications?: string;
 }
 
-// Create separate instances of multer for different upload types
-const upload = {
-  excel: multer({
-    storage: multer.memoryStorage(),
-    limits: {
-      fileSize: 10 * 1024 * 1024 // 10MB limit
-    },
-    fileFilter: (_req, file, cb) => {
-      const validMimeTypes = [
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'application/vnd.ms-excel',
-        'application/octet-stream',
-        'application/vnd.oasis.opendocument.spreadsheet'
-      ];
-
-      const isExcel = validMimeTypes.includes(file.mimetype) || 
-                     file.originalname.toLowerCase().endsWith('.xlsx') || 
-                     file.originalname.toLowerCase().endsWith('.xls');
-
-      if (isExcel) {
-        cb(null, true);
-      } else {
-        console.error('Excel upload rejected:', {
-          filename: file.originalname,
-          mimetype: file.mimetype
-        });
-        cb(null, false);
-      }
-    }
-  }),
-
-  image: multer({
-    storage: multer.memoryStorage(),
-    limits: {
-      fileSize: 5 * 1024 * 1024 // 5MB limit
-    },
-    fileFilter: (_req, file, cb) => {
-      if (file.mimetype.startsWith('image/')) {
-        cb(null, true);
-      } else {
-        console.error('Image upload rejected:', {
-          filename: file.originalname,
-          mimetype: file.mimetype
-        });
-        cb(null, false);
-      }
-    }
-  })
-};
-
 export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
 
@@ -95,13 +45,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       if (!req.file) {
-        return res.status(400).json({ error: "No file uploaded or invalid file type" });
+        console.error('File upload failed - no file received');
+        return res.status(400).json({ error: "No file uploaded" });
       }
 
-      console.log('Processing Excel file upload:', {
-        filename: req.file.originalname,
-        size: req.file.size,
-        mimetype: req.file.mimetype
+      console.log('Processing Excel file:', {
+        originalName: req.file.originalname,
+        mimeType: req.file.mimetype,
+        size: req.file.size
       });
 
       const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
@@ -113,11 +64,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       for (const row of data) {
         try {
-          if (!row.Name || !row["Street Address"] || !row.City) {
-            throw new Error('Missing required fields');
-          }
-
-          const store = {
+          await storage.createStore({
             name: row.Name,
             streetAddress: row["Street Address"],
             postalCode: row["Postal Code"],
@@ -127,22 +74,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
             latitude: parseFloat(row.Latitude || '0'),
             longitude: parseFloat(row.Longitude || '0'),
             chainAffiliation: row["Chain Affiliation"] || null,
-          };
-
-          await storage.createStore(store);
+          });
           imported++;
         } catch (error: any) {
-          const errorMsg = `Error in row ${imported + 1}: ${error.message}`;
-          console.error(errorMsg, row);
-          errors.push(errorMsg);
+          errors.push(`Row ${imported + 1}: ${error.message}`);
         }
       }
 
-      res.json({ 
-        imported, 
-        success: true,
-        errors: errors.length ? errors : undefined
-      });
+      res.json({ imported, errors: errors.length ? errors : undefined });
     } catch (error: any) {
       console.error('Excel processing error:', error);
       res.status(500).json({ error: error.message });
