@@ -7,6 +7,7 @@ import { Loader2, Upload } from "lucide-react";
 interface ExcelUploadProps {
   endpoint: string;
   onSuccess?: (result: any) => void;
+  accept?: string;
 }
 
 export function ExcelUpload({ endpoint, onSuccess }: ExcelUploadProps) {
@@ -65,7 +66,7 @@ export function ExcelUpload({ endpoint, onSuccess }: ExcelUploadProps) {
     <div className="flex items-center gap-2">
       <input
         type="file"
-        accept=".xlsx"
+        accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
         onChange={handleFileChange}
         className="hidden"
         id="excel-upload"
