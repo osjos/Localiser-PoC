@@ -33,13 +33,26 @@ interface ExcelProductRow {
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB limit
+    fileSize: 10 * 1024 * 1024, // 10MB limit
   },
   fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-    // Accept Excel files and images
-    if (file.mimetype.startsWith('image/') || 
-        file.mimetype === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
-        file.mimetype === 'application/vnd.ms-excel') {
+    // Accept all common Excel MIME types
+    const allowedMimeTypes = [
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'application/vnd.ms-excel',
+      'application/msexcel',
+      'application/x-msexcel',
+      'application/x-ms-excel',
+      'application/x-excel',
+      'application/x-dos_ms_excel',
+      'application/xls',
+      'application/x-xls',
+      'application/xlsx',
+      'image/jpeg',
+      'image/png'
+    ];
+    
+    if (allowedMimeTypes.includes(file.mimetype) || file.originalname.endsWith('.xlsx')) {
       cb(null, true);
     } else {
       cb(new Error('Only Excel files and images are allowed'));
