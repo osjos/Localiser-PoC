@@ -29,14 +29,28 @@ interface ExcelProductRow {
   Specifications?: string;
 }
 
-// Configure multer for file uploads
-const upload = multer({
+// Configure multer for image uploads
+const imageUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+  fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  },
+});
+
+// Configure multer for Excel uploads
+const excelUpload = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: 10 * 1024 * 1024, // 10MB limit
   },
   fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-    // Accept all common Excel MIME types
     const allowedMimeTypes = [
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'application/vnd.ms-excel',
@@ -47,15 +61,13 @@ const upload = multer({
       'application/x-dos_ms_excel',
       'application/xls',
       'application/x-xls',
-      'application/xlsx',
-      'image/jpeg',
-      'image/png'
+      'application/xlsx'
     ];
     
     if (allowedMimeTypes.includes(file.mimetype) || file.originalname.endsWith('.xlsx')) {
       cb(null, true);
     } else {
-      cb(new Error('Only Excel files and images are allowed'));
+      cb(new Error('Only Excel files are allowed'));
     }
   },
 });
@@ -69,7 +81,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(stores);
   });
 
-  app.post("/api/stores/upload", upload.single('file'), async (req, res) => {
+  app.post("/api/stores/upload", excelUpload.single('file'), async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
         console.error('Upload attempted without admin privileges');
@@ -190,7 +202,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.sendStatus(204);
   });
 
-  app.post("/api/products/upload", upload.single('file'), async (req, res) => {
+  app.post("/api/products/upload", excelUpload.single('file'), async (req, res) => {
     if (!req.user?.isAdmin) return res.sendStatus(403);
     if (!req.file) return res.status(400).send("No file uploaded");
 
@@ -307,7 +319,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/store/:id/logo", upload.single('file'), async (req, res) => {
+  app.post("/api/store/:id/logo", imageUpload.single('file'), async (req, res) => {
     if (!req.user?.isAdmin) return res.sendStatus(403);
     if (!req.file) return res.status(400).send("No file uploaded");
 
