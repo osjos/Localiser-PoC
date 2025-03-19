@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Store, Product, Inventory } from "@shared/schema";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import {
   Card,
   CardContent,
@@ -38,6 +39,14 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Link } from "wouter";
 
 const ExcelUpload = () => {
+  const { toast } = useToast();
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -48,6 +57,7 @@ const ExcelUpload = () => {
       size: file.size
     });
 
+    setIsUploading(true);
     const formData = new FormData();
     formData.append('file', file);
 
@@ -57,39 +67,76 @@ const ExcelUpload = () => {
 
       if (response.errors?.length) {
         console.error('Upload completed with errors:', response.errors);
+        toast({
+          variant: "destructive",
+          title: "Upload failed",
+          description: `Failed to import some stores. ${response.errors[0]}`,
+        });
       } else {
         console.log(`Successfully imported ${response.imported} stores`);
+        toast({
+          title: "Upload successful",
+          description: `Successfully imported ${response.imported} stores`,
+        });
       }
 
       queryClient.invalidateQueries({ queryKey: ["/api/stores"] });
     } catch (error) {
       console.error('Failed to upload Excel file:', error);
+      toast({
+        variant: "destructive",
+        title: "Upload failed",
+        description: "Failed to upload Excel file. Please try again.",
+      });
+    } finally {
+      setIsUploading(false);
+      // Reset the file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
   return (
     <div className="flex items-center gap-2">
       <input
+        ref={fileInputRef}
         type="file"
         accept=".xlsx,.xls"
         onChange={handleFileChange}
         style={{ display: 'none' }}
-        id="store-excel-upload"
       />
-      <label htmlFor="store-excel-upload">
-        <span className="cursor-pointer">
-          <Button>Upload Excel</Button>
-        </span>
-      </label>
+      <Button
+        onClick={handleUploadClick}
+        disabled={isUploading}
+      >
+        {isUploading ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            Uploading...
+          </>
+        ) : (
+          'Upload Excel'
+        )}
+      </Button>
     </div>
   );
 };
 
 const ProductExcelUpload = () => {
+  const { toast } = useToast();
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    setIsUploading(true);
     const formData = new FormData();
     formData.append('file', file);
 
@@ -99,30 +146,58 @@ const ProductExcelUpload = () => {
 
       if (response.errors?.length) {
         console.error('Upload completed with errors:', response.errors);
+        toast({
+          variant: "destructive",
+          title: "Upload failed",
+          description: `Failed to import some products. ${response.errors[0]}`,
+        });
       } else {
         console.log(`Successfully imported ${response.imported} products`);
+        toast({
+          title: "Upload successful",
+          description: `Successfully imported ${response.imported} products`,
+        });
       }
 
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
     } catch (error) {
       console.error('Failed to upload Excel file:', error);
+      toast({
+        variant: "destructive",
+        title: "Upload failed",
+        description: "Failed to upload Excel file. Please try again.",
+      });
+    } finally {
+      setIsUploading(false);
+      // Reset the file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
   return (
     <div className="flex items-center gap-2">
       <input
+        ref={fileInputRef}
         type="file"
         accept=".xlsx,.xls"
         onChange={handleFileChange}
         style={{ display: 'none' }}
-        id="product-excel-upload"
       />
-      <label htmlFor="product-excel-upload">
-        <span className="cursor-pointer">
-          <Button>Upload Excel</Button>
-        </span>
-      </label>
+      <Button
+        onClick={handleUploadClick}
+        disabled={isUploading}
+      >
+        {isUploading ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            Uploading...
+          </>
+        ) : (
+          'Upload Excel'
+        )}
+      </Button>
     </div>
   );
 };
@@ -166,6 +241,7 @@ export default function AdminPage() {
   const [selectedStore, setSelectedStore] = useState<number | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<number | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<string>("not_in_stock");
+  const { toast } = useToast();
 
   const { data: stores, isLoading: loadingStores } = useQuery<Store[]>({
     queryKey: ["/api/stores"],
