@@ -37,21 +37,30 @@ import { Loader2, LogOut } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Link } from "wouter";
 
-// Removed nested buttons from ExcelUpload and ProductExcelUpload components
 const ExcelUpload = () => {
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    console.log('Preparing to upload file:', {
+      name: file.name,
+      type: file.type,
+      size: file.size
+    });
+
     const formData = new FormData();
     formData.append('file', file);
 
     try {
-      await apiRequest("POST", "/api/stores/upload", formData, {
-        headers: {
-          // Don't set Content-Type, let the browser set it with the boundary
-        }
-      });
+      const response = await apiRequest("POST", "/api/stores/upload", formData);
+      console.log('Upload response:', response);
+
+      if (response.errors?.length) {
+        console.error('Upload completed with errors:', response.errors);
+      } else {
+        console.log(`Successfully imported ${response.imported} stores`);
+      }
+
       queryClient.invalidateQueries({ queryKey: ["/api/stores"] });
     } catch (error) {
       console.error('Failed to upload Excel file:', error);
@@ -68,9 +77,9 @@ const ExcelUpload = () => {
         id="store-excel-upload"
       />
       <label htmlFor="store-excel-upload">
-        <Button asChild>
-          <span>Upload Excel</span>
-        </Button>
+        <span className="cursor-pointer">
+          <Button>Upload Excel</Button>
+        </span>
       </label>
     </div>
   );
@@ -85,11 +94,15 @@ const ProductExcelUpload = () => {
     formData.append('file', file);
 
     try {
-      await apiRequest("POST", "/api/products/upload", formData, {
-        headers: {
-          // Don't set Content-Type, let the browser set it with the boundary
-        }
-      });
+      const response = await apiRequest("POST", "/api/products/upload", formData);
+      console.log('Upload response:', response);
+
+      if (response.errors?.length) {
+        console.error('Upload completed with errors:', response.errors);
+      } else {
+        console.log(`Successfully imported ${response.imported} products`);
+      }
+
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
     } catch (error) {
       console.error('Failed to upload Excel file:', error);
@@ -106,9 +119,9 @@ const ProductExcelUpload = () => {
         id="product-excel-upload"
       />
       <label htmlFor="product-excel-upload">
-        <Button asChild>
-          <span>Upload Excel</span>
-        </Button>
+        <span className="cursor-pointer">
+          <Button>Upload Excel</Button>
+        </span>
       </label>
     </div>
   );
@@ -123,11 +136,7 @@ const StoreLogoUpload = ({ store, onSuccess }: { store: Store; onSuccess: () => 
     formData.append('file', file);
 
     try {
-      await apiRequest("POST", `/api/store/${store.id}/logo`, formData, {
-        headers: {
-          // Don't set Content-Type, let the browser set it with the boundary
-        }
-      });
+      await apiRequest("POST", `/api/store/${store.id}/logo`, formData);
       onSuccess();
     } catch (error) {
       console.error('Failed to upload logo:', error);
@@ -144,9 +153,9 @@ const StoreLogoUpload = ({ store, onSuccess }: { store: Store; onSuccess: () => 
         id={`store-logo-upload-${store.id}`}
       />
       <label htmlFor={`store-logo-upload-${store.id}`}>
-        <Button variant="outline" size="sm" asChild>
-          <span>Upload Logo</span>
-        </Button>
+        <span className="cursor-pointer">
+          <Button variant="outline" size="sm">Upload Logo</Button>
+        </span>
       </label>
     </div>
   );
@@ -319,8 +328,8 @@ export default function AdminPage() {
                                       </div>
 
                                       <div className="mt-4">
-                                        <StoreLogoUpload 
-                                          store={store} 
+                                        <StoreLogoUpload
+                                          store={store}
                                           onSuccess={() => {
                                             queryClient.invalidateQueries({ queryKey: ["/api/stores"] });
                                           }}
@@ -369,8 +378,8 @@ export default function AdminPage() {
                           <TableCell>
                             {product.imageUrl && (
                               <div className="relative w-24 h-24">
-                                <img 
-                                  src={product.imageUrl} 
+                                <img
+                                  src={product.imageUrl}
                                   alt={product.name}
                                   className="w-full h-full object-cover rounded"
                                   onError={(e) => {
@@ -455,7 +464,7 @@ export default function AdminPage() {
                           </Select>
                         </div>
                       </div>
-                      <Button 
+                      <Button
                         onClick={handleInventoryUpdate}
                         disabled={!selectedStore || !selectedProduct || updateInventoryMutation.isPending}
                       >
