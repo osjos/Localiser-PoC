@@ -67,7 +67,7 @@ const excelUpload = multer({
     if (allowedMimeTypes.includes(file.mimetype) || file.originalname.endsWith('.xlsx')) {
       cb(null, true);
     } else {
-      cb(new Error('Only Excel files are allowed'));
+      cb(new Error(`Invalid file type. Expected Excel file, got ${file.mimetype}`));
     }
   },
 });

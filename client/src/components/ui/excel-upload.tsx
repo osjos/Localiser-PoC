@@ -26,7 +26,7 @@ export function ExcelUpload() {
     formData.append('file', file);
 
     try {
-      const response = await fetch('/api/stores/upload', {
+      const response = await apiRequest('/api/stores/upload', {
         method: 'POST',
         body: formData,
         credentials: 'include',
