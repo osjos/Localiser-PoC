@@ -1,10 +1,15 @@
+
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Upload } from "lucide-react";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Button } from "./button";
 
-export function ExcelUpload() {
+interface ExcelUploadProps {
+  endpoint: string;
+  onSuccess?: (result: any) => void;
+}
+
+export function ExcelUpload({ endpoint, onSuccess }: ExcelUploadProps) {
   const [isUploading, setIsUploading] = useState(false);
   const { toast } = useToast();
 
@@ -26,7 +31,7 @@ export function ExcelUpload() {
     formData.append('file', file);
 
     try {
-      const response = await apiRequest('/api/stores/upload', {
+      const response = await fetch(endpoint, {
         method: 'POST',
         body: formData,
         credentials: 'include',
@@ -37,14 +42,13 @@ export function ExcelUpload() {
       }
 
       const result = await response.json();
-
-      // Invalidate the stores query to trigger a refresh
-      await queryClient.invalidateQueries({ queryKey: ["/api/stores"] });
-
+      
       toast({
         title: "Upload successful",
-        description: `${result.imported} stores imported successfully`,
+        description: `${result.imported} items imported successfully`,
       });
+
+      onSuccess?.(result);
     } catch (error) {
       toast({
         title: "Upload failed",
