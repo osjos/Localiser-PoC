@@ -83,6 +83,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(stores);
   });
 
+  // Excel upload routes
   app.post("/api/stores/upload", excelUpload.single('file'), async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
@@ -159,12 +160,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Product Excel upload endpoint
   app.post("/api/products/upload", excelUpload.single('file'), async (req, res) => {
     if (!req.user?.isAdmin) return res.sendStatus(403);
     if (!req.file) return res.status(400).send("No file uploaded");
 
     try {
+      console.log('Processing product Excel upload:', {
+        filename: req.file.originalname,
+        size: req.file.size,
+        mimetype: req.file.mimetype
+      });
+
       const workbook = xlsx.read(req.file.buffer);
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const data = xlsx.utils.sheet_to_json<ExcelProductRow>(worksheet);
@@ -220,7 +226,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Other existing routes remain unchanged...
+  // Standard CRUD routes
   app.post("/api/stores", async (req, res) => {
     if (!req.user?.isAdmin) return res.sendStatus(403);
     const store = await storage.createStore(req.body);
@@ -263,7 +269,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.sendStatus(204);
   });
 
-
   // Inventory routes
   app.get("/api/inventory/:storeId", async (req, res) => {
     try {
@@ -291,7 +296,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(inventory);
   });
 
-  // Add these routes after the existing inventory routes
   app.post("/api/inventory/bulk", async (req, res) => {
     if (!req.user?.isAdmin) return res.sendStatus(403);
 
@@ -317,7 +321,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get inventory for a specific product across all stores
   app.get("/api/inventory/product/:productId", async (req, res) => {
     const { productId } = req.params;
     try {
@@ -348,6 +351,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).send("Failed to fetch inventory");
     }
   });
+
   const httpServer = createServer(app);
   return httpServer;
 }
