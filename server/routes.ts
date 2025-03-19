@@ -63,7 +63,7 @@ const excelUpload = multer({
       'application/x-xls',
       'application/xlsx'
     ];
-    
+
     if (allowedMimeTypes.includes(file.mimetype) || file.originalname.endsWith('.xlsx')) {
       cb(null, true);
     } else {
@@ -87,7 +87,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Upload attempted without admin privileges');
         return res.status(403).json({ error: "Admin privileges required" });
       }
-      
+
       if (!req.file) {
         console.error('Upload attempted without file');
         return res.status(400).json({ error: "No file uploaded" });
@@ -152,11 +152,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         errors: errors.length ? errors : undefined
       });
     } catch (error) {
-      console.error('Excel upload error:', error);
-      res.status(500).json({ 
-        error: "Failed to process Excel file",
-        details: error.message 
-      });
+      console.error('Excel processing error:', error);
+      res.status(500).json({ error: error.message });
     }
   });
 
