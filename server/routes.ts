@@ -81,14 +81,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      console.log('Processing Excel file upload...');
-      const workbook = xlsx.read(req.file.buffer);
+      console.log('Processing Excel file upload...', {
+        filename: req.file.originalname,
+        size: req.file.size,
+        mimetype: req.file.mimetype
+      });
+
+      const workbook = xlsx.read(req.file.buffer, { type: 'buffer' });
+      if (!workbook.SheetNames.length) {
+        throw new Error('Excel file contains no sheets');
+      }
+
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+      if (!worksheet) {
+        throw new Error('Could not read worksheet');
+      }
+
       const data = xlsx.utils.sheet_to_json<ExcelStoreRow>(worksheet);
+      if (!data.length) {
+        throw new Error('No data found in Excel file');
+      }
 
       let imported = 0;
+      const errors = [];
+
       for (const row of data) {
         try {
+          if (!row.Name || !row["Street Address"] || !row.City) {
+            throw new Error('Missing required fields');
+          }
+
           const store = {
             name: row.Name,
             streetAddress: row["Street Address"],
@@ -96,8 +118,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             city: row.City,
             phone: row["Phone Number"],
             openingHours: row["Opening Hours"],
-            latitude: parseFloat(row.Latitude),
-            longitude: parseFloat(row.Longitude),
+            latitude: parseFloat(row.Latitude || '0'),
+            longitude: parseFloat(row.Longitude || '0'),
             chainAffiliation: row["Chain Affiliation"] || null,
           };
 
@@ -105,12 +127,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           imported++;
           console.log(`Imported store: ${store.name}`);
         } catch (rowError) {
-          console.error('Error importing row:', rowError, row);
+          const errorMsg = `Error in row ${imported + 1}: ${rowError.message}`;
+          console.error(errorMsg, row);
+          errors.push(errorMsg);
         }
       }
 
-      console.log(`Successfully imported ${imported} stores`);
-      res.json({ imported, success: true });
+      console.log(`Import completed: ${imported} stores imported, ${errors.length} errors`);
+      res.json({ 
+        imported, 
+        success: true,
+        errors: errors.length ? errors : undefined
+      });
     } catch (error) {
       console.error('Excel upload error:', error);
       res.status(500).json({ 
