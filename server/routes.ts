@@ -51,23 +51,10 @@ const excelUpload = multer({
     fileSize: 10 * 1024 * 1024, // 10MB limit
   },
   fileFilter: (_req: Express.Request, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
-    const allowedMimeTypes = [
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'application/vnd.ms-excel',
-      'application/msexcel',
-      'application/x-msexcel',
-      'application/x-ms-excel',
-      'application/x-excel',
-      'application/x-dos_ms_excel',
-      'application/xls',
-      'application/x-xls',
-      'application/xlsx'
-    ];
-
-    if (allowedMimeTypes.includes(file.mimetype) || file.originalname.endsWith('.xlsx')) {
+    if (file.originalname.endsWith('.xlsx') || file.originalname.endsWith('.xls')) {
       cb(null, true);
     } else {
-      cb(new Error(`Invalid file type. Expected Excel file, got ${file.mimetype}`));
+      cb(new Error('Only Excel files (.xlsx, .xls) are allowed'));
     }
   },
 });
