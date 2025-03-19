@@ -1,0 +1,37 @@
+Cannot read properties of null (reading 'type')
+Warning: validateDOMNesting(...): <button> cannot appear as a descendant of &lt;button&gt;.
+    at button
+    at _c (https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/src/components/ui/button.tsx:47:11)
+    at div
+    at div
+    at button
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-J37UDW3T.js?v=b319da4c:41:13
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-accordion.js?v=b319da4c:86:13
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-UACHJROW.js?v=b319da4c:52:11
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-UACHJROW.js?v=b319da4c:33:11
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-MRB2OOEX.js?v=b319da4c:109:15
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-accordion.js?v=b319da4c:417:13
+    at h3
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-J37UDW3T.js?v=b319da4c:41:13
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-accordion.js?v=b319da4c:398:13
+    at _c3 (https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/src/components/ui/accordion.tsx:45:12)
+    at div
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-J37UDW3T.js?v=b319da4c:41:13
+    at Provider (https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-MQDSU7FK.js?v=b319da4c:38:15)
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-accordion.js?v=b319da4c:49:7
+    at Provider (https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-MQDSU7FK.js?v=b319da4c:38:15)
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-accordion.js?v=b319da4c:357:13
+    at _c (https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/src/components/ui/accordion.tsx:23:11)
+    at div
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-J37UDW3T.js?v=b319da4c:41:13
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-UACHJROW.js?v=b319da4c:52:11
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-UACHJROW.js?v=b319da4c:33:11
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-MRB2OOEX.js?v=b319da4c:98:15
+    at Provider (https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-MQDSU7FK.js?v=b319da4c:38:15)
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-accordion.js?v=b319da4c:261:13
+    at Provider (https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-MQDSU7FK.js?v=b319da4c:38:15)
+    at Provider (https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-MQDSU7FK.js?v=b319da4c:38:15)
+    at https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/@radix-ui_react-accordion.js?v=b319da4c:202:14
+    at Provider (https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-MRB2OOEX.js?v=b319da4c:28:15)
+    at CollectionProvider (https://b8072723-03af-40b9-852b-8a7c11bc186f-00-lp6cc2btukxw.picard.replit.dev/@fs/home/runner/workspace/node_modules/.vite/deps/chunk-MRB2OOEX.js?v=b319da4c:89:13)
+    at…

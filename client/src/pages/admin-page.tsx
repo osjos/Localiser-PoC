@@ -33,24 +33,123 @@ import {
 } from "@/components/ui/accordion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, LogOut, Store as StoreIcon, Package } from "lucide-react";
+import { Loader2, LogOut } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Link } from "wouter";
-import { ExcelUpload } from "@/components/ui/excel-upload";
-import { ProductExcelUpload } from "@/components/ui/product-excel-upload";
-import { StoreLogoUpload } from "@/components/ui/store-logo-upload";
 
-const getStockStatusBadge = (status: string) => {
-  switch (status) {
-    case "in_store":
-      return <Badge className="bg-green-500">In Stock</Badge>;
-    case "in_warehouse":
-      return <Badge variant="outline" className="border-blue-500 text-blue-500">Order</Badge>;
-    case "not_in_stock":
-      return <Badge variant="destructive">N/A</Badge>;
-    default:
-      return <Badge variant="secondary">Unknown</Badge>;
-  }
+// Removed nested buttons from ExcelUpload and ProductExcelUpload components
+const ExcelUpload = () => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      await apiRequest("POST", "/api/stores/upload", formData, {
+        headers: {
+          // Don't set Content-Type, let the browser set it with the boundary
+        }
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/stores"] });
+    } catch (error) {
+      console.error('Failed to upload Excel file:', error);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        type="file"
+        accept=".xlsx,.xls"
+        onChange={handleFileChange}
+        style={{ display: 'none' }}
+        id="store-excel-upload"
+      />
+      <label htmlFor="store-excel-upload">
+        <Button asChild>
+          <span>Upload Excel</span>
+        </Button>
+      </label>
+    </div>
+  );
+};
+
+const ProductExcelUpload = () => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      await apiRequest("POST", "/api/products/upload", formData, {
+        headers: {
+          // Don't set Content-Type, let the browser set it with the boundary
+        }
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/products"] });
+    } catch (error) {
+      console.error('Failed to upload Excel file:', error);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        type="file"
+        accept=".xlsx,.xls"
+        onChange={handleFileChange}
+        style={{ display: 'none' }}
+        id="product-excel-upload"
+      />
+      <label htmlFor="product-excel-upload">
+        <Button asChild>
+          <span>Upload Excel</span>
+        </Button>
+      </label>
+    </div>
+  );
+};
+
+const StoreLogoUpload = ({ store, onSuccess }: { store: Store; onSuccess: () => void }) => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      await apiRequest("POST", `/api/store/${store.id}/logo`, formData, {
+        headers: {
+          // Don't set Content-Type, let the browser set it with the boundary
+        }
+      });
+      onSuccess();
+    } catch (error) {
+      console.error('Failed to upload logo:', error);
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-2 mt-4">
+      <input
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        style={{ display: 'none' }}
+        id={`store-logo-upload-${store.id}`}
+      />
+      <label htmlFor={`store-logo-upload-${store.id}`}>
+        <Button variant="outline" size="sm" asChild>
+          <span>Upload Logo</span>
+        </Button>
+      </label>
+    </div>
+  );
 };
 
 export default function AdminPage() {
