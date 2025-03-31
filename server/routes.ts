@@ -210,22 +210,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/store/:id/logo", upload.image.single('file'), async (req, res) => {
-    if (!req.user?.isAdmin) return res.sendStatus(403);
-    if (!req.file) return res.status(400).send("No file uploaded or invalid file type");
+    console.log("Logo upload request received for store ID:", req.params.id);
+    
+    // Check authentication
+    if (!req.user) {
+      console.error("Logo upload: User not authenticated");
+      return res.status(401).send("Authentication required");
+    }
+    
+    if (!req.user.isAdmin) {
+      console.error("Logo upload: User is not an admin", req.user);
+      return res.status(403).send("Admin privileges required");
+    }
+    
+    // Check file
+    console.log("File received:", req.file ? {
+      filename: req.file.originalname,
+      mimetype: req.file.mimetype,
+      size: req.file.size,
+      buffer: req.file.buffer ? `${req.file.buffer.length} bytes` : 'No buffer'
+    } : 'No file');
+    
+    if (!req.file) {
+      return res.status(400).send("No file uploaded or invalid file type");
+    }
 
     try {
-      const store = await storage.getStore(parseInt(req.params.id));
-      if (!store) return res.status(404).send("Store not found");
-      if (!store.chainAffiliation) return res.status(400).send("Store has no chain affiliation");
+      // Get store
+      const storeId = parseInt(req.params.id);
+      console.log("Looking up store with ID:", storeId);
+      
+      if (isNaN(storeId)) {
+        return res.status(400).send("Invalid store ID");
+      }
+      
+      const store = await storage.getStore(storeId);
+      
+      if (!store) {
+        console.error("Store not found with ID:", storeId);
+        return res.status(404).send("Store not found");
+      }
+      
+      console.log("Store found:", store);
+      
+      if (!store.chainAffiliation) {
+        console.error("Store has no chain affiliation:", store);
+        return res.status(400).send("Store has no chain affiliation");
+      }
 
+      // Create directory if needed
       const logoDir = path.join(process.cwd(), 'client', 'public', 'logos');
-      await fs.mkdir(logoDir, { recursive: true });
+      console.log("Logo directory path:", logoDir);
+      
+      try {
+        await fs.mkdir(logoDir, { recursive: true });
+        console.log("Ensured logo directory exists");
+      } catch (dirError) {
+        console.error("Failed to create logo directory:", dirError);
+        return res.status(500).send("Failed to create logo directory");
+      }
 
+      // Generate filename and path
       const filename = `${store.chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`;
       const filepath = path.join(logoDir, filename);
+      console.log("Logo will be saved as:", filepath);
 
       // Write the file
-      await fs.writeFile(filepath, req.file.buffer);
+      try {
+        await fs.writeFile(filepath, req.file.buffer);
+        console.log("Logo file written successfully");
+      } catch (writeError) {
+        console.error("Failed to write logo file:", writeError);
+        return res.status(500).send("Failed to write logo file");
+      }
       
       // Update all stores with the same chain affiliation
       const stores = await storage.getStores();
@@ -236,14 +293,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`Updated logo for chain "${store.chainAffiliation}" used by ${storesWithSameChain.length} stores`);
 
-      res.json({ 
+      // Send response
+      const response = { 
         success: true, 
         filename,
         storesAffected: storesWithSameChain.length 
-      });
+      };
+      
+      console.log("Sending successful response:", response);
+      res.json(response);
     } catch (error) {
       console.error('Logo upload error:', error);
-      res.status(500).send("Failed to upload logo");
+      res.status(500).send("Failed to upload logo: " + (error instanceof Error ? error.message : "Unknown error"));
     }
   });
 

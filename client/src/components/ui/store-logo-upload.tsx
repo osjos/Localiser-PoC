@@ -11,12 +11,16 @@ interface StorageLogoUploadProps {
 
 export function StoreLogoUpload({ store, onSuccess }: StorageLogoUploadProps) {
   const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    
+    console.log("File selected:", file.name, "Type:", file.type, "Size:", file.size);
+    setError(null);
 
     if (!file.type.startsWith("image/")) {
       toast({
@@ -36,10 +40,25 @@ export function StoreLogoUpload({ store, onSuccess }: StorageLogoUploadProps) {
       return;
     }
 
+    // Additional validation for chain affiliation
+    if (!store.chainAffiliation) {
+      const errorMsg = "Cannot upload logo: store has no chain affiliation";
+      setError(errorMsg);
+      toast({
+        title: "Upload failed",
+        description: errorMsg,
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       setUploading(true);
       const formData = new FormData();
       formData.append('file', file);
+
+      console.log("Starting upload for store ID:", store.id);
+      console.log("Chain affiliation:", store.chainAffiliation);
 
       const response = await fetch(`/api/store/${store.id}/logo`, {
         method: 'POST',
@@ -47,12 +66,23 @@ export function StoreLogoUpload({ store, onSuccess }: StorageLogoUploadProps) {
         credentials: 'include'
       });
 
+      console.log("Upload response status:", response.status);
+      
+      const responseText = await response.text();
+      console.log("Response text:", responseText);
+      
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || `Upload failed with status ${response.status}`);
+        throw new Error(responseText || `Upload failed with status ${response.status}`);
       }
 
-      const result = await response.json();
+      // Try to parse the response as JSON
+      let result;
+      try {
+        result = JSON.parse(responseText);
+      } catch (e) {
+        console.error("Failed to parse response as JSON:", e);
+        throw new Error("Invalid server response");
+      }
 
       toast({
         title: "Logo uploaded",
@@ -63,9 +93,13 @@ export function StoreLogoUpload({ store, onSuccess }: StorageLogoUploadProps) {
 
       onSuccess?.();
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to upload logo";
+      setError(errorMessage);
+      console.error("Logo upload failed:", errorMessage);
+      
       toast({
         title: "Upload failed",
-        description: error instanceof Error ? error.message : "Failed to upload logo",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -88,7 +122,7 @@ export function StoreLogoUpload({ store, onSuccess }: StorageLogoUploadProps) {
         {uploading && <div className="text-sm text-muted-foreground">Uploading...</div>}
       </div>
       
-      <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-2">
         <input
           ref={fileInputRef}
           type="file"
@@ -116,6 +150,18 @@ export function StoreLogoUpload({ store, onSuccess }: StorageLogoUploadProps) {
             </>
           )}
         </Button>
+        
+        {error && (
+          <div className="text-sm text-red-500 mt-1">
+            Error: {error}
+          </div>
+        )}
+        
+        {!store.chainAffiliation && (
+          <div className="text-sm text-amber-500 mt-1">
+            Warning: This store has no chain affiliation. Please add one before uploading a logo.
+          </div>
+        )}
       </div>
       
       <p className="text-sm text-muted-foreground">
