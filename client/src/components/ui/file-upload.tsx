@@ -76,17 +76,15 @@ export function FileUpload({
               alt="Preview"
               className="max-h-32 rounded shadow-sm"
             />
-            <Button
-              variant="destructive"
-              size="icon"
-              className="absolute -top-2 -right-2 h-6 w-6"
+            <div
+              className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center cursor-pointer hover:bg-destructive/90"
               onClick={(e) => {
                 e.stopPropagation();
                 removeFile();
               }}
             >
               <X className="h-4 w-4" />
-            </Button>
+            </div>
           </div>
         ) : (
           <>

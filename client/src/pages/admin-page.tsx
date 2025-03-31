@@ -383,25 +383,22 @@ export default function AdminPage() {
                               <AccordionItem value={store.id.toString()} className="border-0">
                                 <AccordionTrigger className="px-4 py-3 hover:no-underline">
                                   <div className="flex flex-1 items-center">
-                                    <div className="w-1/4">{store.name}</div>
-                                    <div className="w-1/4">{store.city}, {store.streetAddress}</div>
-                                    <div className="w-1/4">{store.phone}</div>
-                                    <div className="w-1/4 flex justify-end">
-                                      <Button
-                                        variant="destructive"
-                                        size="sm"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          deleteStoreMutation.mutate(store.id);
-                                        }}
-                                        disabled={deleteStoreMutation.isPending}
-                                      >
-                                        Delete
-                                      </Button>
-                                    </div>
+                                    <div className="w-1/3">{store.name}</div>
+                                    <div className="w-1/3">{store.city}, {store.streetAddress}</div>
+                                    <div className="w-1/3">{store.phone}</div>
                                   </div>
                                 </AccordionTrigger>
                                 <AccordionContent className="px-4 py-2 bg-muted/50">
+                                  <div className="flex justify-end mb-2">
+                                    <Button
+                                      variant="destructive"
+                                      size="sm"
+                                      onClick={() => deleteStoreMutation.mutate(store.id)}
+                                      disabled={deleteStoreMutation.isPending}
+                                    >
+                                      Delete Store
+                                    </Button>
+                                  </div>
                                   <div className="grid grid-cols-2 gap-4">
                                     <div>
                                       <h4 className="font-medium mb-2">Store Details</h4>
