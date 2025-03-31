@@ -50,7 +50,8 @@ const imageUpload = multer({
       cb(null, true);
     } else {
       console.log('Rejected image file:', file.originalname, file.mimetype);
-      cb(new Error(`Invalid file type. Only JPG, PNG, GIF and WebP are allowed`), false);
+      // Use proper multer error handling approach
+      cb(null, false);
     }
   }
 });

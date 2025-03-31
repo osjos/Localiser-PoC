@@ -37,6 +37,7 @@ import { Badge } from "@/components/ui/badge";
 import { Loader2, LogOut } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Link } from "wouter";
+import { StoreLogoUpload } from "@/components/ui/store-logo-upload";
 
 const ExcelUpload = () => {
   const { toast } = useToast();
@@ -210,39 +211,7 @@ const ProductExcelUpload = () => {
   );
 };
 
-const StoreLogoUpload = ({ store, onSuccess }: { store: Store; onSuccess: () => void }) => {
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    const formData = new FormData();
-    formData.append('file', file);
-
-    try {
-      await apiRequest("POST", `/api/store/${store.id}/logo`, formData);
-      onSuccess();
-    } catch (error) {
-      console.error('Failed to upload logo:', error);
-    }
-  };
-
-  return (
-    <div className="flex items-center gap-2 mt-4">
-      <input
-        type="file"
-        accept="image/*"
-        onChange={handleFileChange}
-        style={{ display: 'none' }}
-        id={`store-logo-upload-${store.id}`}
-      />
-      <label htmlFor={`store-logo-upload-${store.id}`}>
-        <span className="cursor-pointer">
-          <Button variant="outline" size="sm">Upload Logo</Button>
-        </span>
-      </label>
-    </div>
-  );
-};
+// Using the imported StoreLogoUpload component instead
 
 export default function AdminPage() {
   const { user, logoutMutation } = useAuth();
