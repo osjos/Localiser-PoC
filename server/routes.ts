@@ -188,27 +188,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const logoDir = path.join(process.cwd(), 'client', 'public', 'logos');
       await fs.mkdir(logoDir, { recursive: true });
 
-      // Ensure the filename is URL-safe and consistent
-      const safeChainName = store.chainAffiliation.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      const filename = `${safeChainName}.png`;
+      const filename = `${store.chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`;
       const filepath = path.join(logoDir, filename);
 
-      // Write the file
       await fs.writeFile(filepath, req.file.buffer);
 
-      // Update all stores with same chain affiliation to use this logo
-      const allStores = await storage.getStores();
-      const relatedStores = allStores.filter(s => 
-        s.chainAffiliation?.toLowerCase() === store.chainAffiliation?.toLowerCase()
-      );
-
-      console.log(`Updating logo for ${relatedStores.length} stores in chain ${store.chainAffiliation}`);
-
-      res.json({ 
-        success: true, 
-        filename,
-        updatedStores: relatedStores.length
-      });
+      res.json({ success: true, filename });
     } catch (error) {
       console.error('Logo upload error:', error);
       res.status(500).send("Failed to upload logo");

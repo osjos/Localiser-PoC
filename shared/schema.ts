@@ -22,8 +22,6 @@ export const stores = pgTable("stores", {
   latitude: doublePrecision("latitude").notNull(),
   longitude: doublePrecision("longitude").notNull(),
   openingHours: text("opening_hours").notNull(),
-  isProfessionalOnly: boolean("is_professional_only").notNull().default(false),
-  productAreas: text("product_areas").array(),
 });
 
 // Product schema
