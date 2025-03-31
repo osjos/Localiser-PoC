@@ -17,6 +17,18 @@ interface ExcelStoreRow {
   Latitude: string;
   Longitude: string;
   "Chain Affiliation"?: string;
+  "For Professionals"?: string;
+  "Product Categories"?: string;
+}
+
+interface ExcelProductRow {
+  Name: string;
+  "Article Number": string;
+  Description?: string;
+  Category?: string;
+  "Image URL"?: string;
+  Brand?: string;
+  Specifications?: string;
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -87,6 +99,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const latitude = parseFloat(row.Latitude || '0') || 0;
           const longitude = parseFloat(row.Longitude || '0') || 0;
 
+          // Parse product categories if provided
+          let productCategories: string[] = [];
+          if (row["Product Categories"]) {
+            try {
+              // Assume product categories are comma-separated
+              productCategories = row["Product Categories"]
+                .split(',')
+                .map(cat => cat.trim())
+                .filter(cat => cat.length > 0);
+            } catch (e) {
+              console.error('Failed to parse product categories:', e);
+            }
+          }
+
+          // Parse isForProfessionals field (accept "yes", "true", "1" as true values)
+          const isForProfessionals = row["For Professionals"] 
+            ? ["yes", "true", "1"].includes(row["For Professionals"].toLowerCase().trim())
+            : false;
+
           const store = {
             name: row.Name.trim(),
             streetAddress: row["Street Address"].trim(),
@@ -97,6 +128,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             latitude,
             longitude,
             chainAffiliation: row["Chain Affiliation"] ? row["Chain Affiliation"].trim() : null,
+            isForProfessionals,
+            productCategories,
           };
 
           console.log('Attempting to create store:', store);
@@ -191,9 +224,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const filename = `${store.chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`;
       const filepath = path.join(logoDir, filename);
 
+      // Write the file
       await fs.writeFile(filepath, req.file.buffer);
+      
+      // Update all stores with the same chain affiliation
+      const stores = await storage.getStores();
+      const storesWithSameChain = stores.filter(s => 
+        s.chainAffiliation && 
+        s.chainAffiliation.toLowerCase() === store.chainAffiliation!.toLowerCase()
+      );
+      
+      console.log(`Updated logo for chain "${store.chainAffiliation}" used by ${storesWithSameChain.length} stores`);
 
-      res.json({ success: true, filename });
+      res.json({ 
+        success: true, 
+        filename,
+        storesAffected: storesWithSameChain.length 
+      });
     } catch (error) {
       console.error('Logo upload error:', error);
       res.status(500).send("Failed to upload logo");

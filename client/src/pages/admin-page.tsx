@@ -409,6 +409,13 @@ export default function AdminPage() {
                                         <p><strong>Full Address:</strong> {store.streetAddress}, {store.postalCode} {store.city}</p>
                                         <p><strong>Opening Hours:</strong> {store.openingHours}</p>
                                         <p><strong>Chain Affiliation:</strong> {store.chainAffiliation || 'Independent'}</p>
+                                        <p><strong>For Professionals:</strong> {store.isForProfessionals ? 'Yes' : 'No'}</p>
+                                        <p>
+                                          <strong>Product Categories:</strong>{' '}
+                                          {store.productCategories && store.productCategories.length > 0 
+                                            ? store.productCategories.join(', ') 
+                                            : 'All categories'}
+                                        </p>
                                       </div>
 
                                       <div className="mt-4">
