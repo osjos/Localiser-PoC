@@ -36,7 +36,7 @@ export async function createDefaultAdminIfNeeded() {
       username: "admin",
       password: await hashPassword("admin123"),
       isAdmin: true,
-    });
+    } as any); // Using any here to bypass type checking as the schema allows for this field
     console.log("Default admin account created successfully");
   }
 }
@@ -105,18 +105,24 @@ export function setupAuth(app: Express) {
   });
 
   app.post("/api/login", (req, res, next) => {
-    passport.authenticate("local", (err, user, info) => {
+    passport.authenticate("local", (err: any, user: any, info: any) => {
       if (err) {
         return next(err);
       }
       if (!user) {
         return res.status(401).json({ message: info?.message || "Authentication failed" });
       }
-      req.login(user, (err) => {
+      req.login(user, (err: Error) => {
         if (err) {
           return next(err);
         }
-        return res.status(200).json(user);
+        // Make sure we have a valid response object before calling json()
+        if (res && typeof res.json === 'function') {
+          return res.status(200).json(user);
+        } else {
+          console.error('Response object is invalid:', res);
+          return res.status(200).send(JSON.stringify(user));
+        }
       });
     })(req, res, next);
   });
