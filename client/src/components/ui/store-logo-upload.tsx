@@ -1,11 +1,8 @@
-import { useState, useCallback } from "react";
-import { useDropzone } from "react-dropzone";
+import { useState, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Store } from "@shared/schema";
-import { apiRequest } from "@/lib/queryClient";
 import { Button } from "./button";
-import { Upload, X, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Upload, Loader2 } from "lucide-react";
 
 interface StorageLogoUploadProps {
   store: Store;
@@ -14,128 +11,111 @@ interface StorageLogoUploadProps {
 
 export function StoreLogoUpload({ store, onSuccess }: StorageLogoUploadProps) {
   const [uploading, setUploading] = useState(false);
-  const [preview, setPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
-  const onDrop = useCallback(
-    async (acceptedFiles: File[]) => {
-      const file = acceptedFiles[0];
-      if (!file) return;
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-      if (!file.type.startsWith("image/")) {
-        toast({
-          title: "Upload failed",
-          description: "Please upload an image file",
-          variant: "destructive",
-        });
-        return;
+    if (!file.type.startsWith("image/")) {
+      toast({
+        title: "Upload failed",
+        description: "Please upload an image file",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "Upload failed",
+        description: "File size must be less than 5MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setUploading(true);
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch(`/api/store/${store.id}/logo`, {
+        method: 'POST',
+        body: formData,
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || `Upload failed with status ${response.status}`);
       }
 
-      if (file.size > 5 * 1024 * 1024) {
-        toast({
-          title: "Upload failed",
-          description: "File size must be less than 5MB",
-          variant: "destructive",
-        });
-        return;
+      const result = await response.json();
+
+      toast({
+        title: "Logo uploaded",
+        description: result.storesAffected > 1 
+          ? `Logo updated for all ${result.storesAffected} stores in the ${store.chainAffiliation} chain.` 
+          : "The store logo has been updated successfully.",
+      });
+
+      onSuccess?.();
+    } catch (error) {
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Failed to upload logo",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+      // Reset the file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
       }
+    }
+  };
 
-      // Show preview
-      const reader = new FileReader();
-      reader.onload = () => {
-        setPreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-
-      // Upload file
-      try {
-        setUploading(true);
-        const formData = new FormData();
-        formData.append('file', file);
-
-        const response = await apiRequest("POST", `/api/store/${store.id}/logo`, formData);
-
-        toast({
-          title: "Logo uploaded",
-          description: response.storesAffected > 1 
-            ? `Logo updated for all ${response.storesAffected} stores in the ${store.chainAffiliation} chain.` 
-            : "The store logo has been updated successfully.",
-        });
-
-        onSuccess?.();
-      } catch (error) {
-        toast({
-          title: "Upload failed",
-          description: error instanceof Error ? error.message : "Failed to upload logo",
-          variant: "destructive",
-        });
-      } finally {
-        setUploading(false);
-      }
-    },
-    [store, toast, onSuccess]
-  );
-
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    onDrop,
-    accept: {
-      'image/*': ['.png', '.jpg', '.jpeg', '.gif'],
-    },
-    maxFiles: 1,
-  });
-
-  const removeFile = () => {
-    setPreview(null);
+  const handleButtonClick = () => {
+    fileInputRef.current?.click();
   };
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between">
         <h3 className="text-lg font-medium">Store Logo</h3>
         {uploading && <div className="text-sm text-muted-foreground">Uploading...</div>}
       </div>
       
-      <div 
-        {...getRootProps()}
-        className={cn(
-          "border-2 border-dashed rounded-lg p-6 transition-colors",
-          "hover:border-primary/50 hover:bg-muted/50",
-          isDragActive && "border-primary/50 bg-muted/50",
-          "flex flex-col items-center justify-center gap-2 cursor-pointer"
-        )}
-      >
-        <input {...getInputProps()} />
+      <div className="flex items-center gap-2">
+        <input
+          ref={fileInputRef}
+          type="file"
+          className="hidden"
+          accept="image/*"
+          onChange={handleFileChange}
+        />
         
-        {preview ? (
-          <div className="relative">
-            <img
-              src={preview}
-              alt="Preview"
-              className="max-h-32 rounded shadow-sm"
-            />
-            <div
-              className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center cursor-pointer hover:bg-destructive/90"
-              onClick={(e) => {
-                e.stopPropagation();
-                removeFile();
-              }}
-            >
-              <X className="h-4 w-4" />
-            </div>
-          </div>
-        ) : (
-          <>
-            <Upload className="h-8 w-8 text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">
-              {isDragActive
-                ? "Drop the file here"
-                : "Drag and drop a logo file, or click to select"}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              PNG, JPG or GIF (max. 5MB)
-            </p>
-          </>
-        )}
+        <Button 
+          type="button" 
+          variant="outline" 
+          onClick={handleButtonClick}
+          disabled={uploading}
+          className="w-full"
+        >
+          {uploading ? (
+            <>
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              Uploading...
+            </>
+          ) : (
+            <>
+              <Upload className="h-4 w-4 mr-2" />
+              Upload Logo
+            </>
+          )}
+        </Button>
       </div>
       
       <p className="text-sm text-muted-foreground">
