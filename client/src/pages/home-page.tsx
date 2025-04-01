@@ -173,13 +173,22 @@ export default function HomePage() {
             )}
           </div>
           <div className="flex flex-col items-center">
-            <Link href="/">
+            <div
+              onClick={() => {
+                // Reset all states when clicking the logo
+                setSelectedProduct(null);
+                setSelectedStore(null);
+                setInventoryFilter(undefined);
+                setStoreTypeFilter("all");
+              }}
+              className="cursor-pointer"
+            >
               <img
                 src="/lokaliser-logo.png"
                 alt="Lokaliser"
-                className="h-12 mb-4 cursor-pointer"
+                className="h-12 mb-4"
               />
-            </Link>
+            </div>
             <p className="text-muted-foreground text-sm mb-6">
               Search for construction materials and stores
             </p>
