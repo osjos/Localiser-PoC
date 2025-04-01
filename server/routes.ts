@@ -62,10 +62,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      const updatedStores = await storage.getStores();
       res.json({ 
         success: true, 
         message: `Updated ${updatedCount} stores`, 
-        updatedCount 
+        updatedCount,
+        stores: updatedStores
       });
     } catch (error) {
       console.error('Failed to update store professional status:', error);
