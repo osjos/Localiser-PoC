@@ -85,14 +85,15 @@ export class DatabaseStorage implements IStorage {
       throw new Error('Store not found');
     }
 
-    // Merge existing store with updates
+    // Update with explicit boolean casting
     const [updated] = await db
       .update(stores)
       .set({
         ...existingStore,
         ...store,
-        // Ensure boolean fields are properly typed
-        isForProfessionals: store.isForProfessionals ?? existingStore.isForProfessionals
+        isForProfessionals: store.isForProfessionals === undefined ? 
+          existingStore.isForProfessionals : 
+          Boolean(store.isForProfessionals)
       })
       .where(eq(stores.id, id))
       .returning();
