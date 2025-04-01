@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import { Store, Product } from '@shared/schema';
-import { getMockInventoryStatus } from '@/pages/home-page';
+import { getMockInventoryStatus } from '@/lib/inventory-utils';
 import { getStoreLogo } from '@/lib/utils';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';

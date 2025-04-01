@@ -30,17 +30,11 @@ import {
   ToggleGroupItem
 } from "@/components/ui/toggle-group";
 
-// Add the mock function back at the top of the file
-export function getMockInventoryStatus(storeId: number, productId: number): "in_store" | "in_warehouse" | "not_in_stock" {
-  // Use a deterministic approach based on store and product IDs
-  const sum = storeId + productId;
-  if (sum % 3 === 0) return "in_store";
-  if (sum % 3 === 1) return "in_warehouse";
-  return "not_in_stock";
-}
+import { getMockInventoryStatus, hasProductAvailable as checkProductAvailable } from "@/lib/inventory-utils";
 
+// Helper function that works with Store and Product objects
 const hasProductAvailable = (store: Store, product: Product): boolean => {
-  return getMockInventoryStatus(store.id, product.id) !== "not_in_stock";
+  return checkProductAvailable(store.id, product.id);
 };
 
 // Update the getInventoryStatus function to use real data
@@ -74,7 +68,7 @@ const ProductImage = ({ product }: { product: Product }) => {
   return (
     <div className="relative w-full h-28">
       <img
-        src={product.imageUrl}
+        src={product.imageUrl || ''}
         alt={product.name}
         className="w-full h-full object-contain rounded-lg border bg-white p-2"
         onError={(e) => {
@@ -86,7 +80,7 @@ const ProductImage = ({ product }: { product: Product }) => {
             failedSrc: target.src
           });
           // Try with absolute path
-          if (!target.src.startsWith(window.location.origin)) {
+          if (product.imageUrl && !target.src.startsWith(window.location.origin)) {
             target.src = `${window.location.origin}${product.imageUrl}`;
           } else {
             target.src = "https://placehold.co/400x400?text=No+Image";
@@ -193,7 +187,7 @@ export default function HomePage() {
               Search for construction materials and stores
             </p>
             {stores && products && (
-              <div className="w-full max-w-lg">
+              <div className="w-full max-w-lg space-y-3">
                 <UnifiedSearch
                   stores={stores}
                   products={products}
@@ -201,71 +195,57 @@ export default function HomePage() {
                   onProductSelect={setSelectedProduct}
                   selectedProduct={selectedProduct}
                 />
+                
+                {/* Compact filters */}
+                {stores && stores.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <div className="flex items-center">
+                      <Filter className="h-3.5 w-3.5 text-muted-foreground mr-1.5" />
+                      <span className="text-muted-foreground mr-2">Filters:</span>
+                    </div>
+                    
+                    <div className="flex items-center gap-2">
+                      <Select 
+                        value={storeTypeFilter}
+                        onValueChange={(value) => value && setStoreTypeFilter(value)}
+                      >
+                        <SelectTrigger className="h-8 px-2 text-xs min-w-[120px]">
+                          <SelectValue placeholder="Store type" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All stores</SelectItem>
+                          <SelectItem value="retail">Retail only</SelectItem>
+                          <SelectItem value="professional">Professional only</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      
+                      {selectedProduct && (
+                        <Select 
+                          value={inventoryFilter || "all"}
+                          onValueChange={(value) => setInventoryFilter(value === "all" ? undefined : value)}
+                        >
+                          <SelectTrigger className="h-8 px-2 text-xs min-w-[120px]">
+                            <SelectValue placeholder="Availability" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All availability</SelectItem>
+                            <SelectItem value="in_store">In Stock</SelectItem>
+                            <SelectItem value="in_warehouse">Order</SelectItem>
+                            <SelectItem value="not_in_stock">Not Available</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto space-y-8">
-          {/* Add filter controls */}
-          {stores && stores.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Filter className="h-5 w-5" />
-                  Filters
-                </CardTitle>
-                <CardDescription>
-                  Filter stores by type and availability
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">Store Type</label>
-                    <ToggleGroup 
-                      type="single" 
-                      value={storeTypeFilter}
-                      onValueChange={(value) => value && setStoreTypeFilter(value)}
-                      className="justify-start"
-                    >
-                      <ToggleGroupItem value="all" aria-label="All stores">
-                        All
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="retail" aria-label="Retail stores only">
-                        Retail
-                      </ToggleGroupItem>
-                      <ToggleGroupItem value="professional" aria-label="Professional stores only">
-                        Professional
-                      </ToggleGroupItem>
-                    </ToggleGroup>
-                  </div>
-                  
-                  {selectedProduct && (
-                    <div>
-                      <label className="text-sm font-medium mb-2 block">Product Availability</label>
-                      <Select 
-                        value={inventoryFilter || "all"}
-                        onValueChange={(value) => setInventoryFilter(value === "all" ? undefined : value)}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Filter by availability" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All</SelectItem>
-                          <SelectItem value="in_store">In Stock</SelectItem>
-                          <SelectItem value="in_warehouse">Order</SelectItem>
-                          <SelectItem value="not_in_stock">Not Available</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          )}
+      <main className="container mx-auto px-4 py-6">
+        <div className="max-w-2xl mx-auto space-y-6">
           
           {(selectedProduct || selectedStore) && stores && stores.length > 0 && (
             <Card>

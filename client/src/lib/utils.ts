@@ -35,7 +35,7 @@ const Logo: React.FC<{ src: string; alt: string; className?: string }> = ({
   });
 };
 
-export function getStoreLogo(chainAffiliation: string | null): React.FC<LogoProps> {
+export function getStoreLogo(chainAffiliation: string | null | undefined): React.FC<LogoProps> {
   return function LogoComponent({ className }: LogoProps) {
     const path = chainAffiliation 
       ? `/logos/${chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`
