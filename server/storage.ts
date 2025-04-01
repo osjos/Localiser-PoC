@@ -79,13 +79,24 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateStore(id: number, store: Partial<Store>): Promise<Store> {
-    const results = await db
+    // First get the existing store
+    const existingStore = await this.getStore(id);
+    if (!existingStore) {
+      throw new Error('Store not found');
+    }
+
+    // Merge existing store with updates
+    const [updated] = await db
       .update(stores)
-      .set(store)
+      .set({
+        ...existingStore,
+        ...store,
+        // Ensure boolean fields are properly typed
+        isForProfessionals: store.isForProfessionals ?? existingStore.isForProfessionals
+      })
       .where(eq(stores.id, id))
       .returning();
-    if (!results[0]) throw new Error("Store not found");
-    return results[0];
+    return updated;
   }
 
   async deleteStore(id: number): Promise<void> {
