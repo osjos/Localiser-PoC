@@ -196,46 +196,47 @@ export default function HomePage() {
                   selectedProduct={selectedProduct}
                 />
                 
-                {/* Compact filters */}
+                {/* Ultra compact filters */}
                 {stores && stores.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <div className="flex items-center">
-                      <Filter className="h-3.5 w-3.5 text-muted-foreground mr-1.5" />
-                      <span className="text-muted-foreground mr-2">Filters:</span>
+                  <div className="flex items-center text-xs mt-1.5">
+                    <div className="inline-flex items-center bg-muted rounded-l-md px-2 py-1 border-r border-border/30">
+                      <Filter className="h-3 w-3 text-muted-foreground mr-1" />
                     </div>
                     
-                    <div className="flex items-center gap-2">
+                    <Select 
+                      value={storeTypeFilter}
+                      onValueChange={(value) => value && setStoreTypeFilter(value)}
+                    >
+                      <SelectTrigger className="h-6 px-2 text-xs rounded-none border-0 bg-muted min-w-[100px] focus-visible:ring-0">
+                        <SelectValue placeholder="Store type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All stores</SelectItem>
+                        <SelectItem value="retail">Retail only</SelectItem>
+                        <SelectItem value="professional">Professional only</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    
+                    {selectedProduct && (
                       <Select 
-                        value={storeTypeFilter}
-                        onValueChange={(value) => value && setStoreTypeFilter(value)}
+                        value={inventoryFilter || "all"}
+                        onValueChange={(value) => setInventoryFilter(value === "all" ? undefined : value)}
                       >
-                        <SelectTrigger className="h-8 px-2 text-xs min-w-[120px]">
-                          <SelectValue placeholder="Store type" />
+                        <SelectTrigger className="h-6 px-2 text-xs rounded-none rounded-r-md border-0 bg-muted min-w-[100px] focus-visible:ring-0">
+                          <SelectValue placeholder="Availability" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="all">All stores</SelectItem>
-                          <SelectItem value="retail">Retail only</SelectItem>
-                          <SelectItem value="professional">Professional only</SelectItem>
+                          <SelectItem value="all">All availability</SelectItem>
+                          <SelectItem value="in_store">In Stock</SelectItem>
+                          <SelectItem value="in_warehouse">Order</SelectItem>
+                          <SelectItem value="not_in_stock">Not Available</SelectItem>
                         </SelectContent>
                       </Select>
-                      
-                      {selectedProduct && (
-                        <Select 
-                          value={inventoryFilter || "all"}
-                          onValueChange={(value) => setInventoryFilter(value === "all" ? undefined : value)}
-                        >
-                          <SelectTrigger className="h-8 px-2 text-xs min-w-[120px]">
-                            <SelectValue placeholder="Availability" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="all">All availability</SelectItem>
-                            <SelectItem value="in_store">In Stock</SelectItem>
-                            <SelectItem value="in_warehouse">Order</SelectItem>
-                            <SelectItem value="not_in_stock">Not Available</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      )}
-                    </div>
+                    )}
+                    {!selectedProduct && (
+                      <div className="inline-flex items-center bg-muted rounded-r-md px-2 py-1 border-l border-border/30">
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
