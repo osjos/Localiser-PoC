@@ -238,14 +238,14 @@ export default function HomePage() {
                     <div>
                       <label className="text-sm font-medium mb-2 block">Product Availability</label>
                       <Select 
-                        value={inventoryFilter || ""}
-                        onValueChange={(value) => setInventoryFilter(value || undefined)}
+                        value={inventoryFilter || "all"}
+                        onValueChange={(value) => setInventoryFilter(value === "all" ? undefined : value)}
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Filter by availability" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">All</SelectItem>
+                          <SelectItem value="all">All</SelectItem>
                           <SelectItem value="in_store">In Stock</SelectItem>
                           <SelectItem value="in_warehouse">Order</SelectItem>
                           <SelectItem value="not_in_stock">Not Available</SelectItem>
