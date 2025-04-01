@@ -26,19 +26,39 @@ interface StoreHeatMapProps {
   product?: Product | null;
   selectedStore?: Store | null;
   className?: string;
+  storeTypeFilter?: string;
+  inventoryFilter?: string;
 }
 
-function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; product?: Product | null; selectedStore?: Store | null }) {
+function HeatmapLayer({ stores, product, selectedStore, storeTypeFilter, inventoryFilter }: { stores: Store[]; product?: Product | null; selectedStore?: Store | null; storeTypeFilter?: string; inventoryFilter?: string }) {
   const map = useMap();
 
   useEffect(() => {
     if (!map || !stores.length) return;
 
-    // Filter stores based on product availability only if product is selected
-    const availableStores = product ? stores.filter(store => {
-      const status = getMockInventoryStatus(store.id, product.id);
-      return status !== "not_in_stock";
-    }) : stores;
+    // Apply store type filter
+    let filteredStores = stores;
+    if (storeTypeFilter === "retail") {
+      filteredStores = stores.filter(store => !store.isForProfessionals);
+    } else if (storeTypeFilter === "professional") {
+      filteredStores = stores.filter(store => store.isForProfessionals);
+    }
+
+    // Apply availability filter if a product is selected
+    let availableStores = filteredStores;
+    if (product) {
+      availableStores = filteredStores.filter(store => {
+        const status = getMockInventoryStatus(store.id, product.id);
+        
+        // If inventory filter is set, only show stores with that status
+        if (inventoryFilter) {
+          return status === inventoryFilter;
+        }
+        
+        // Otherwise show all stores with any kind of availability
+        return true;
+      });
+    }
 
     // Use either filtered stores or just the selected store
     const storeList = selectedStore ? [selectedStore] : availableStores;
@@ -83,17 +103,42 @@ function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; pro
         map.fitBounds(bounds, { padding: [50, 50] });
       }
     }
-  }, [map, stores, product, selectedStore]);
+  }, [map, stores, product, selectedStore, storeTypeFilter, inventoryFilter]);
 
   return null;
 }
 
-export function StoreHeatMap({ stores, product, selectedStore, className = "" }: StoreHeatMapProps) {
-  // Filter stores based on product availability only if product is selected
-  const availableStores = product ? stores.filter(store => {
-    const status = getMockInventoryStatus(store.id, product.id);
-    return status !== "not_in_stock";
-  }) : stores;
+export function StoreHeatMap({ 
+  stores, 
+  product, 
+  selectedStore, 
+  className = "", 
+  storeTypeFilter = "all", 
+  inventoryFilter 
+}: StoreHeatMapProps) {
+  // First apply store type filtering
+  let filteredByType = stores;
+  if (storeTypeFilter === "retail") {
+    filteredByType = stores.filter(store => !store.isForProfessionals);
+  } else if (storeTypeFilter === "professional") {
+    filteredByType = stores.filter(store => store.isForProfessionals);
+  }
+
+  // Then apply product availability filtering if a product is selected
+  let availableStores = filteredByType;
+  if (product) {
+    availableStores = filteredByType.filter(store => {
+      const status = getMockInventoryStatus(store.id, product.id);
+      
+      // If inventory filter is set, only show stores with that status
+      if (inventoryFilter) {
+        return status === inventoryFilter;
+      }
+      
+      // Otherwise show all stores (default behavior)
+      return true;
+    });
+  }
 
   // Use either filtered stores or just the selected store for markers
   const storeList = selectedStore ? [selectedStore] : availableStores;
@@ -125,7 +170,13 @@ export function StoreHeatMap({ stores, product, selectedStore, className = "" }:
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <HeatmapLayer stores={stores} product={product} selectedStore={selectedStore} />
+        <HeatmapLayer 
+          stores={stores} 
+          product={product} 
+          selectedStore={selectedStore} 
+          storeTypeFilter={storeTypeFilter}
+          inventoryFilter={inventoryFilter}
+        />
         {storeList.map((store) => {
           const status = product ? getMockInventoryStatus(store.id, product.id) : null;
           const LogoComponent = getStoreLogo(store.chainAffiliation);

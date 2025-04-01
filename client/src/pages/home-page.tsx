@@ -264,6 +264,8 @@ export default function HomePage() {
                   stores={stores}
                   product={selectedProduct}
                   selectedStore={selectedStore}
+                  storeTypeFilter={storeTypeFilter}
+                  inventoryFilter={inventoryFilter}
                 />
               </CardContent>
             </Card>
