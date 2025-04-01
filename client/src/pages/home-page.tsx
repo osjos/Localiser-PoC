@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { UnifiedSearch } from "@/components/ui/unified-search";
 import { StoreHeatMap } from "@/components/ui/store-heat-map";
-import { Loader2 } from "lucide-react";
+import { Loader2, Store as StoreIcon, X, Filter } from "lucide-react";
 import { getStoreLogo } from "@/lib/utils";
 import {
   Table,
@@ -18,7 +18,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { X } from "lucide-react"; // Add this import for the X icon
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  ToggleGroup,
+  ToggleGroupItem
+} from "@/components/ui/toggle-group";
 
 // Add the mock function back at the top of the file
 export function getMockInventoryStatus(storeId: number, productId: number): "in_store" | "in_warehouse" | "not_in_stock" {
@@ -43,6 +53,20 @@ const getInventoryStatus = (status: string | undefined) => {
     case "not_in_stock":
     default:
       return <Badge variant="destructive">N/A</Badge>;
+  }
+};
+
+// Helper function to get status labels for filters
+const getInventoryStatusLabel = (status: string | undefined) => {
+  switch (status) {
+    case "in_store":
+      return "In Stock";
+    case "in_warehouse":
+      return "Order";
+    case "not_in_stock":
+      return "Not Available";
+    default:
+      return "All";
   }
 };
 
@@ -77,6 +101,10 @@ export default function HomePage() {
   const { user } = useAuth();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedStore, setSelectedStore] = useState<Store | null>(null);
+  
+  // Add filters for inventory status and store type
+  const [inventoryFilter, setInventoryFilter] = useState<string | undefined>(undefined); // undefined for all, or "in_store", "in_warehouse", "not_in_stock"
+  const [storeTypeFilter, setStoreTypeFilter] = useState<string>("all"); // "all", "retail", "professional"
 
   const { data: stores, isLoading: loadingStores } = useQuery<Store[]>({
     queryKey: ["/api/stores"],
@@ -96,6 +124,30 @@ export default function HomePage() {
   const getStoreInventoryStatus = (store: Store, product: Product) => {
     return getMockInventoryStatus(store.id, product.id);
   };
+  
+  // Filter stores based on the selected filters
+  const filteredStores = stores?.filter(store => {
+    // Filter by store type
+    if (storeTypeFilter === "professional" && !store.isForProfessionals) {
+      return false;
+    }
+    if (storeTypeFilter === "retail" && store.isForProfessionals) {
+      return false;
+    }
+    
+    // Filter by inventory status if a product is selected
+    if (selectedProduct && inventoryFilter) {
+      const status = getStoreInventoryStatus(store, selectedProduct);
+      return status === inventoryFilter;
+    }
+    
+    // By default, only show stores that have the product in stock or in warehouse
+    if (selectedProduct && !inventoryFilter) {
+      return hasProductAvailable(store, selectedProduct);
+    }
+    
+    return true;
+  });
 
   if (loadingStores || loadingProducts) {
     return (
@@ -121,11 +173,13 @@ export default function HomePage() {
             )}
           </div>
           <div className="flex flex-col items-center">
-            <img
-              src="/lokaliser-logo.png"
-              alt="Lokaliser"
-              className="h-12 mb-4"
-            />
+            <Link href="/">
+              <img
+                src="/lokaliser-logo.png"
+                alt="Lokaliser"
+                className="h-12 mb-4 cursor-pointer"
+              />
+            </Link>
             <p className="text-muted-foreground text-sm mb-6">
               Search for construction materials and stores
             </p>
@@ -146,6 +200,64 @@ export default function HomePage() {
 
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-2xl mx-auto space-y-8">
+          {/* Add filter controls */}
+          {stores && stores.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Filter className="h-5 w-5" />
+                  Filters
+                </CardTitle>
+                <CardDescription>
+                  Filter stores by type and availability
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Store Type</label>
+                    <ToggleGroup 
+                      type="single" 
+                      value={storeTypeFilter}
+                      onValueChange={(value) => value && setStoreTypeFilter(value)}
+                      className="justify-start"
+                    >
+                      <ToggleGroupItem value="all" aria-label="All stores">
+                        All
+                      </ToggleGroupItem>
+                      <ToggleGroupItem value="retail" aria-label="Retail stores only">
+                        Retail
+                      </ToggleGroupItem>
+                      <ToggleGroupItem value="professional" aria-label="Professional stores only">
+                        Professional
+                      </ToggleGroupItem>
+                    </ToggleGroup>
+                  </div>
+                  
+                  {selectedProduct && (
+                    <div>
+                      <label className="text-sm font-medium mb-2 block">Product Availability</label>
+                      <Select 
+                        value={inventoryFilter || ""}
+                        onValueChange={(value) => setInventoryFilter(value || undefined)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Filter by availability" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">All</SelectItem>
+                          <SelectItem value="in_store">In Stock</SelectItem>
+                          <SelectItem value="in_warehouse">Order</SelectItem>
+                          <SelectItem value="not_in_stock">Not Available</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
           {(selectedProduct || selectedStore) && stores && stores.length > 0 && (
             <Card>
               <CardHeader>
@@ -162,7 +274,6 @@ export default function HomePage() {
                   stores={stores}
                   product={selectedProduct}
                   selectedStore={selectedStore}
-                  productInventory={productInventory}
                 />
               </CardContent>
             </Card>
@@ -253,8 +364,7 @@ export default function HomePage() {
                 </CardContent>
               </Card>
             ) : (
-              stores?.filter(store => !selectedProduct || hasProductAvailable(store, selectedProduct))
-                .map((store) => (
+              filteredStores?.map((store) => (
                   <Card key={store.id}>
                     <CardHeader>
                       <div className="flex items-center gap-4">

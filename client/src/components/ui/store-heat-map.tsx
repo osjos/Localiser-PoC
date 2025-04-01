@@ -23,12 +23,12 @@ const SWEDEN_CENTER = {
 
 interface StoreHeatMapProps {
   stores: Store[];
-  product?: Product;
+  product?: Product | null;
   selectedStore?: Store | null;
   className?: string;
 }
 
-function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; product?: Product; selectedStore?: Store | null }) {
+function HeatmapLayer({ stores, product, selectedStore }: { stores: Store[]; product?: Product | null; selectedStore?: Store | null }) {
   const map = useMap();
 
   useEffect(() => {
