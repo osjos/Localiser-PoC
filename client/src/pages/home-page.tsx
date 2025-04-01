@@ -99,6 +99,7 @@ export default function HomePage() {
   // Add filters for inventory status and store type
   const [inventoryFilter, setInventoryFilter] = useState<string | undefined>(undefined); // undefined for all, or "in_store", "in_warehouse", "not_in_stock"
   const [storeTypeFilter, setStoreTypeFilter] = useState<string>("all"); // "all", "retail", "professional"
+  const [highlightedStoreId, setHighlightedStoreId] = useState<number | undefined>(undefined);
 
   const { data: stores, isLoading: loadingStores } = useQuery<Store[]>({
     queryKey: ["/api/stores"],
@@ -180,6 +181,7 @@ export default function HomePage() {
                 setSelectedStore(null);
                 setInventoryFilter(undefined);
                 setStoreTypeFilter("all");
+                setHighlightedStoreId(undefined);
               }}
               className="cursor-pointer"
             >
@@ -274,6 +276,7 @@ export default function HomePage() {
                   inventoryFilter={inventoryFilter}
                   onStoresFiltered={setProximityFilteredStores}
                   maxDistance={50}
+                  highlightedStoreId={highlightedStoreId}
                 />
               </CardContent>
             </Card>
@@ -297,7 +300,10 @@ export default function HomePage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => setSelectedStore(null)}
+                      onClick={() => {
+                        setSelectedStore(null);
+                        setHighlightedStoreId(undefined);
+                      }}
                       title="Show all stores"
                     >
                       <X className="h-4 w-4" />
@@ -365,7 +371,13 @@ export default function HomePage() {
               </Card>
             ) : (
               filteredStores?.map((store) => (
-                  <Card key={store.id}>
+                  <Card 
+                    key={store.id}
+                    onMouseEnter={() => setHighlightedStoreId(store.id)}
+                    onMouseLeave={() => setHighlightedStoreId(undefined)}
+                    onClick={() => setSelectedStore(store)}
+                    className="transition-shadow hover:shadow-md cursor-pointer"
+                  >
                     <CardHeader>
                       <div className="flex items-center gap-4">
                         {(() => {

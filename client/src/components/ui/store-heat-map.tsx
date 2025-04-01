@@ -78,6 +78,7 @@ interface StoreHeatMapProps {
   inventoryFilter?: string;
   onStoresFiltered?: (filteredStores: Store[]) => void;
   maxDistance?: number; // Max distance in km to filter stores
+  highlightedStoreId?: number; // ID of the store to highlight on the map
 }
 
 function HeatmapLayer({ stores, product, selectedStore, storeTypeFilter, inventoryFilter }: { stores: Store[]; product?: Product | null; selectedStore?: Store | null; storeTypeFilter?: string; inventoryFilter?: string }) {
@@ -166,7 +167,8 @@ export function StoreHeatMap({
   storeTypeFilter = "all", 
   inventoryFilter,
   onStoresFiltered,
-  maxDistance = 50 // Default to 50km radius
+  maxDistance = 50, // Default to 50km radius
+  highlightedStoreId
 }: StoreHeatMapProps) {
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
   const [userLocationFetchingStatus, setUserLocationFetchingStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -188,6 +190,9 @@ export function StoreHeatMap({
       );
     }
   }, [userLocationFetchingStatus]);
+  // Add highlightedStoreId to dependencies
+  const memoizedHighlightedStoreId = useMemo(() => highlightedStoreId, [highlightedStoreId]);
+  
   // First apply store type filtering
   let filteredByType = stores;
   if (storeTypeFilter === "retail") {
@@ -241,7 +246,7 @@ export function StoreHeatMap({
     
     // Default case - return unsorted list
     return availableStores;
-  }, [availableStores, selectedStore, userLocation, maxDistance]);
+  }, [availableStores, selectedStore, userLocation, maxDistance, memoizedHighlightedStoreId]);
   
   // Call the callback when the filtered store list changes
   useEffect(() => {
@@ -250,19 +255,42 @@ export function StoreHeatMap({
     }
   }, [storeList, onStoresFiltered]);
 
-  // Create a custom icon for each store based on its chain affiliation
-  const getCustomIcon = (chainAffiliation: string | null) => {
+  // Create a custom icon for each store based on its chain affiliation and inventory status
+  const getCustomIcon = (storeId: number, chainAffiliation: string | null, status: string | null = null) => {
     // Create a custom icon URL using the chain affiliation
     const iconUrl = chainAffiliation 
       ? `/logos/${chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`
       : 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png';
-
-    return new L.Icon({
-      iconUrl,
-      iconSize: [32, 32],
-      iconAnchor: [16, 32],
-      popupAnchor: [0, -32],
-      className: 'rounded-full border-2 border-white shadow-lg'
+    
+    // Determine border color based on inventory status
+    let borderColor = 'white';
+    let ringClass = '';
+    
+    if (status === "in_store") {
+      borderColor = '#22c55e'; // green-500
+      ringClass = 'store-marker-in-stock';
+    } else if (status === "in_warehouse") {
+      borderColor = '#3b82f6'; // blue-500
+      ringClass = 'store-marker-in-warehouse';
+    }
+    
+    // Add highlighted class if this store is highlighted
+    if (memoizedHighlightedStoreId === storeId) {
+      ringClass += ' store-marker-highlighted';
+      borderColor = '#f59e0b'; // amber-500
+    }
+    
+    // Use a divIcon instead for more styling control
+    return L.divIcon({
+      className: `store-marker ${ringClass}`,
+      html: `
+        <div class="store-marker-inner" style="border: 3px solid ${borderColor}">
+          <div class="store-logo" style="background-image: url('${iconUrl}')"></div>
+        </div>
+      `,
+      iconSize: [42, 42],
+      iconAnchor: [21, 42],
+      popupAnchor: [0, -42]
     });
   };
 
@@ -293,7 +321,7 @@ export function StoreHeatMap({
             <Marker
               key={store.id}
               position={[store.latitude, store.longitude]}
-              icon={getCustomIcon(store.chainAffiliation)}
+              icon={getCustomIcon(store.id, store.chainAffiliation, status)}
             >
               <Popup>
                 <div className="p-2">
