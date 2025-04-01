@@ -48,17 +48,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let updatedCount = 0;
 
       for (const store of stores) {
-        const chainName = store.chainAffiliation?.toLowerCase() || '';
-        const isNonProfessionalChain = chainName === 'byggmax' || chainName === 'k-bygg';
-        const shouldBeProfessional = !isNonProfessionalChain;
-
-        // Only update if the status needs to change
-        if (store.isForProfessionals !== shouldBeProfessional) {
-          await storage.updateStore(store.id, {
-            isForProfessionals: shouldBeProfessional
-          });
-          updatedCount++;
-        }
+        const chainName = (store.chainAffiliation || '').toLowerCase().trim();
+        const shouldBeProfessional = !['byggmax', 'k-bygg'].includes(chainName);
+        
+        await storage.updateStore(store.id, {
+          isForProfessionals: shouldBeProfessional
+        });
+        updatedCount++;
       }
 
       const updatedStores = await storage.getStores();
