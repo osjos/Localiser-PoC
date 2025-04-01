@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Store, Product, Inventory } from "@shared/schema";
@@ -119,8 +119,11 @@ export default function HomePage() {
     return getMockInventoryStatus(store.id, product.id);
   };
   
-  // Filter stores based on the selected filters
-  const filteredStores = stores?.filter(store => {
+  // This will store the filtered stores from the map component (location-based)
+  const [proximityFilteredStores, setProximityFilteredStores] = useState<Store[]>([]);
+  
+  // Initial filter logic for store list before the map loads
+  const initialFilteredStores = stores?.filter(store => {
     // Filter by store type
     if (storeTypeFilter === "professional" && !store.isForProfessionals) {
       return false;
@@ -142,6 +145,9 @@ export default function HomePage() {
     
     return true;
   });
+  
+  // Use the proximity filtered stores if available, otherwise use the regular filtered stores
+  const filteredStores = proximityFilteredStores.length > 0 ? proximityFilteredStores : initialFilteredStores;
 
   if (loadingStores || loadingProducts) {
     return (
@@ -266,6 +272,8 @@ export default function HomePage() {
                   selectedStore={selectedStore}
                   storeTypeFilter={storeTypeFilter}
                   inventoryFilter={inventoryFilter}
+                  onStoresFiltered={setProximityFilteredStores}
+                  maxDistance={50}
                 />
               </CardContent>
             </Card>

@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { useState, useEffect, useMemo } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, useMap, Circle } from 'react-leaflet';
 import { Store, Product } from '@shared/schema';
 import { getMockInventoryStatus } from '@/lib/inventory-utils';
 import { getStoreLogo } from '@/lib/utils';
+import { Navigation, MapPin } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
@@ -21,6 +22,53 @@ const SWEDEN_CENTER = {
   lng: 15.0,
 };
 
+// Calculate distance between two points using haversine formula (in kilometers)
+function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371; // Radius of the Earth in km
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+    Math.sin(dLon/2) * Math.sin(dLon/2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  return R * c; // Distance in km
+}
+
+// Component to center map on user's location
+function UserLocationMarker({ userLocation }: { userLocation: [number, number] | null }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (userLocation) {
+      map.setView(userLocation, 10);
+    }
+  }, [map, userLocation]);
+
+  if (!userLocation) return null;
+
+  return (
+    <>
+      <Marker 
+        position={userLocation} 
+        icon={new L.DivIcon({
+          html: `<div class="flex items-center justify-center bg-primary text-white w-8 h-8 rounded-full shadow-lg">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-navigation"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                </div>`,
+          className: '',
+          iconSize: [32, 32],
+          iconAnchor: [16, 16]
+        })}
+      >
+        <Popup>
+          <div className="text-sm font-medium">Your location</div>
+        </Popup>
+      </Marker>
+      <Circle center={userLocation} radius={5000} pathOptions={{ color: 'blue', fillColor: 'blue', fillOpacity: 0.1 }} />
+    </>
+  );
+}
+
 interface StoreHeatMapProps {
   stores: Store[];
   product?: Product | null;
@@ -28,6 +76,8 @@ interface StoreHeatMapProps {
   className?: string;
   storeTypeFilter?: string;
   inventoryFilter?: string;
+  onStoresFiltered?: (filteredStores: Store[]) => void;
+  maxDistance?: number; // Max distance in km to filter stores
 }
 
 function HeatmapLayer({ stores, product, selectedStore, storeTypeFilter, inventoryFilter }: { stores: Store[]; product?: Product | null; selectedStore?: Store | null; storeTypeFilter?: string; inventoryFilter?: string }) {
@@ -114,8 +164,30 @@ export function StoreHeatMap({
   selectedStore, 
   className = "", 
   storeTypeFilter = "all", 
-  inventoryFilter 
+  inventoryFilter,
+  onStoresFiltered,
+  maxDistance = 50 // Default to 50km radius
 }: StoreHeatMapProps) {
+  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
+  const [userLocationFetchingStatus, setUserLocationFetchingStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+
+  // Try to get user's location when component mounts
+  useEffect(() => {
+    if (navigator.geolocation && userLocationFetchingStatus === 'idle') {
+      setUserLocationFetchingStatus('loading');
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation([position.coords.latitude, position.coords.longitude]);
+          setUserLocationFetchingStatus('success');
+        },
+        (error) => {
+          console.error("Error getting user location:", error);
+          setUserLocationFetchingStatus('error');
+        },
+        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+      );
+    }
+  }, [userLocationFetchingStatus]);
   // First apply store type filtering
   let filteredByType = stores;
   if (storeTypeFilter === "retail") {
@@ -140,8 +212,43 @@ export function StoreHeatMap({
     });
   }
 
-  // Use either filtered stores or just the selected store for markers
-  const storeList = selectedStore ? [selectedStore] : availableStores;
+  // Sort and filter stores by distance from user's location if available
+  const storeList = useMemo(() => {
+    // If selected store is present, only show that one
+    if (selectedStore) {
+      return [selectedStore];
+    }
+
+    // Calculate distance from user's location and sort by proximity
+    if (userLocation) {
+      // First, add distance to each store and filter out those too far away
+      const storesWithDistance = availableStores.map(store => {
+        const distance = calculateDistance(
+          userLocation[0], 
+          userLocation[1], 
+          store.latitude, 
+          store.longitude
+        );
+        return { ...store, distance };
+      }).filter(store => store.distance <= maxDistance);
+
+      // Sort by distance
+      const sortedStores = storesWithDistance.sort((a, b) => a.distance - b.distance);
+      
+      // Return the stores without the added distance property
+      return sortedStores.map(({ distance, ...store }) => store as Store);
+    }
+    
+    // Default case - return unsorted list
+    return availableStores;
+  }, [availableStores, selectedStore, userLocation, maxDistance]);
+  
+  // Call the callback when the filtered store list changes
+  useEffect(() => {
+    if (onStoresFiltered && storeList) {
+      onStoresFiltered(storeList);
+    }
+  }, [storeList, onStoresFiltered]);
 
   // Create a custom icon for each store based on its chain affiliation
   const getCustomIcon = (chainAffiliation: string | null) => {
@@ -177,6 +284,7 @@ export function StoreHeatMap({
           storeTypeFilter={storeTypeFilter}
           inventoryFilter={inventoryFilter}
         />
+        {userLocation && <UserLocationMarker userLocation={userLocation} />}
         {storeList.map((store) => {
           const status = product ? getMockInventoryStatus(store.id, product.id) : null;
           const LogoComponent = getStoreLogo(store.chainAffiliation);
