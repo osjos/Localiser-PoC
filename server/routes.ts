@@ -39,6 +39,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(stores);
   });
 
+
+  app.post("/api/stores/update-professional-status", async (req, res) => {
+    if (!req.user?.isAdmin) return res.status(403).json({ error: "Admin privileges required" });
+
+    try {
+      const stores = await storage.getStores();
+      let updatedCount = 0;
+
+      for (const store of stores) {
+        const shouldBeProfessional = !(
+          store.chainAffiliation?.toLowerCase() === 'byggmax' || 
+          store.chainAffiliation?.toLowerCase() === 'k-bygg'
+        );
+
+        if (store.isForProfessionals !== shouldBeProfessional) {
+          await storage.updateStore(store.id, {
+            ...store,
+            isForProfessionals: shouldBeProfessional
+          });
+          updatedCount++;
+        }
+      }
+
+      res.json({ 
+        success: true, 
+        message: `Updated ${updatedCount} stores`, 
+        updatedCount 
+      });
+    } catch (error) {
+      console.error('Failed to update store professional status:', error);
+      res.status(500).json({ error: "Failed to update stores" });
+    }
+  });
+
   app.post("/api/stores/upload", upload.excel.single('file'), async (req, res) => {
     try {
       if (!req.user?.isAdmin) {
