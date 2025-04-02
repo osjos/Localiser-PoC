@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Trash2, ShoppingCart, ArrowLeft, Plus, Minus, Truck, Factory, ShoppingBag } from 'lucide-react';
 import { getStoreLogo } from '@/lib/utils';
 import { hasProductAvailable, getMockInventoryStatus } from '@/lib/inventory-utils';
+import { Store } from '@shared/schema';
 import {
   Table,
   TableBody,
@@ -83,7 +84,7 @@ function CartItemRow({ item }: { item: CartItem }) {
 }
 
 export default function CartPage() {
-  const { items, clearCart, getItemsCount } = useCart();
+  const { items, clearCart, getItemsCount, updateQuantity, removeItem } = useCart();
   const itemCount = getItemsCount();
   
   // Group items by availability status
@@ -92,6 +93,32 @@ export default function CartPage() {
   
   const orderItems = items.filter(item => 
     getMockInventoryStatus(item.store.id, item.product.id) === "in_warehouse");
+    
+  // Group in-stock items by store
+  const inStockByStore = inStockItems.reduce((acc, item) => {
+    const storeId = item.store.id;
+    if (!acc[storeId]) {
+      acc[storeId] = {
+        store: item.store,
+        items: []
+      };
+    }
+    acc[storeId].items.push(item);
+    return acc;
+  }, {} as Record<number, { store: Store, items: CartItem[] }>);
+  
+  // Group order items by chain
+  const orderByChain = orderItems.reduce((acc, item) => {
+    const chain = item.store.chainAffiliation || 'Other';
+    if (!acc[chain]) {
+      acc[chain] = {
+        chain,
+        items: []
+      };
+    }
+    acc[chain].items.push(item);
+    return acc;
+  }, {} as Record<string, { chain: string, items: CartItem[] }>);
 
   if (itemCount === 0) {
     return (
@@ -174,28 +201,92 @@ export default function CartPage() {
                     <ShoppingBag className="h-5 w-5 mr-2" />
                     <h3 className="text-lg font-medium">In Stock Items (Click & Collect)</h3>
                   </div>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Product</TableHead>
-                        <TableHead>Store</TableHead>
-                        <TableHead>Quantity</TableHead>
-                        <TableHead className="w-10"></TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {inStockItems.map((item) => (
-                        <CartItemRow key={`${item.product.id}-${item.store.id}`} item={item} />
-                      ))}
-                    </TableBody>
-                  </Table>
                   
-                  <div className="flex justify-end mt-4">
-                    <Button className="gap-2" onClick={() => alert("Click & Collect order initiated")}>
-                      <ShoppingBag className="h-4 w-4" />
-                      Click & Collect
-                    </Button>
-                  </div>
+                  {/* Group by store */}
+                  {Object.values(inStockByStore).map(storeGroup => (
+                    <div key={storeGroup.store.id} className="mb-6 border rounded-lg p-4">
+                      <div className="flex items-center mb-3">
+                        {(() => {
+                          const LogoComponent = getStoreLogo(storeGroup.store.chainAffiliation);
+                          return <LogoComponent className="h-8 w-8 p-1 mr-2" />;
+                        })()}
+                        <h4 className="font-medium">{storeGroup.store.name}</h4>
+                      </div>
+                      
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Product</TableHead>
+                            <TableHead>Quantity</TableHead>
+                            <TableHead className="w-10"></TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {storeGroup.items.map((item) => (
+                            <TableRow key={`${item.product.id}-${item.store.id}`}>
+                              <TableCell className="font-medium">
+                                <div className="flex items-center gap-4">
+                                  <div className="w-12 h-12 flex items-center justify-center rounded-md border bg-white p-2">
+                                    {item.product.imageUrl ? (
+                                      <img
+                                        src={item.product.imageUrl}
+                                        alt={item.product.name}
+                                        className="max-w-full max-h-full object-contain"
+                                      />
+                                    ) : (
+                                      <ShoppingCart className="h-6 w-6 text-muted-foreground" />
+                                    )}
+                                  </div>
+                                  <div>
+                                    <div className="font-medium">{item.product.name}</div>
+                                    <div className="text-xs text-muted-foreground">{item.product.articleNumber}</div>
+                                  </div>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center space-x-2">
+                                  <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-6 w-6"
+                                    onClick={() => updateQuantity(item.product.id, item.store.id, item.quantity - 1)}
+                                  >
+                                    <Minus className="h-3 w-3" />
+                                  </Button>
+                                  <span className="w-8 text-center">{item.quantity}</span>
+                                  <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-6 w-6"
+                                    onClick={() => updateQuantity(item.product.id, item.store.id, item.quantity + 1)}
+                                  >
+                                    <Plus className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => removeItem(item.product.id, item.store.id)}
+                                  className="text-muted-foreground hover:text-destructive"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                      
+                      <div className="flex justify-end mt-3">
+                        <Button className="gap-2" size="sm" onClick={() => alert(`Click & Collect order initiated for ${storeGroup.store.name}`)}>
+                          <ShoppingBag className="h-4 w-4" />
+                          Click & Collect from {storeGroup.store.name}
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
               
@@ -205,28 +296,98 @@ export default function CartPage() {
                     <Truck className="h-5 w-5 mr-2" />
                     <h3 className="text-lg font-medium">Order Items (Electronic Delivery Integration)</h3>
                   </div>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Product</TableHead>
-                        <TableHead>Store</TableHead>
-                        <TableHead>Quantity</TableHead>
-                        <TableHead className="w-10"></TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {orderItems.map((item) => (
-                        <CartItemRow key={`${item.product.id}-${item.store.id}`} item={item} />
-                      ))}
-                    </TableBody>
-                  </Table>
                   
-                  <div className="flex justify-end mt-4">
-                    <Button className="gap-2" variant="outline" onClick={() => alert("EDI order initiated")}>
-                      <Factory className="h-4 w-4" />
-                      EDI Order
-                    </Button>
-                  </div>
+                  {/* Group by chain */}
+                  {Object.values(orderByChain).map(chainGroup => (
+                    <div key={chainGroup.chain} className="mb-6 border rounded-lg p-4">
+                      <div className="flex items-center mb-3">
+                        {chainGroup.chain !== 'Other' && (() => {
+                          const LogoComponent = getStoreLogo(chainGroup.chain);
+                          return <LogoComponent className="h-8 w-8 p-1 mr-2" />;
+                        })()}
+                        <h4 className="font-medium">{chainGroup.chain}</h4>
+                      </div>
+                      
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Product</TableHead>
+                            <TableHead>Store</TableHead>
+                            <TableHead>Quantity</TableHead>
+                            <TableHead className="w-10"></TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {chainGroup.items.map((item) => (
+                            <TableRow key={`${item.product.id}-${item.store.id}`}>
+                              <TableCell className="font-medium">
+                                <div className="flex items-center gap-4">
+                                  <div className="w-12 h-12 flex items-center justify-center rounded-md border bg-white p-2">
+                                    {item.product.imageUrl ? (
+                                      <img
+                                        src={item.product.imageUrl}
+                                        alt={item.product.name}
+                                        className="max-w-full max-h-full object-contain"
+                                      />
+                                    ) : (
+                                      <ShoppingCart className="h-6 w-6 text-muted-foreground" />
+                                    )}
+                                  </div>
+                                  <div>
+                                    <div className="font-medium">{item.product.name}</div>
+                                    <div className="text-xs text-muted-foreground">{item.product.articleNumber}</div>
+                                  </div>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-2">
+                                  <span>{item.store.name}</span>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center space-x-2">
+                                  <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-6 w-6"
+                                    onClick={() => updateQuantity(item.product.id, item.store.id, item.quantity - 1)}
+                                  >
+                                    <Minus className="h-3 w-3" />
+                                  </Button>
+                                  <span className="w-8 text-center">{item.quantity}</span>
+                                  <Button
+                                    variant="outline"
+                                    size="icon"
+                                    className="h-6 w-6"
+                                    onClick={() => updateQuantity(item.product.id, item.store.id, item.quantity + 1)}
+                                  >
+                                    <Plus className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => removeItem(item.product.id, item.store.id)}
+                                  className="text-muted-foreground hover:text-destructive"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                      
+                      <div className="flex justify-end mt-3">
+                        <Button className="gap-2" size="sm" variant="outline" onClick={() => alert(`EDI order initiated for ${chainGroup.chain}`)}>
+                          <Factory className="h-4 w-4" />
+                          EDI Order for {chainGroup.chain}
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
               
