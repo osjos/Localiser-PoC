@@ -3,8 +3,9 @@ import { useCart, CartItem } from '@/hooks/use-cart';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Trash2, ShoppingCart, ArrowLeft, Plus, Minus } from 'lucide-react';
+import { Trash2, ShoppingCart, ArrowLeft, Plus, Minus, Truck, Factory, ShoppingBag } from 'lucide-react';
 import { getStoreLogo } from '@/lib/utils';
+import { hasProductAvailable, getMockInventoryStatus } from '@/lib/inventory-utils';
 import {
   Table,
   TableBody,
@@ -13,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Separator } from '@/components/ui/separator';
 
 function CartItemRow({ item }: { item: CartItem }) {
   const { updateQuantity, removeItem } = useCart();
@@ -83,6 +85,13 @@ function CartItemRow({ item }: { item: CartItem }) {
 export default function CartPage() {
   const { items, clearCart, getItemsCount } = useCart();
   const itemCount = getItemsCount();
+  
+  // Group items by availability status
+  const inStockItems = items.filter(item => 
+    getMockInventoryStatus(item.store.id, item.product.id) === "in_store");
+  
+  const orderItems = items.filter(item => 
+    getMockInventoryStatus(item.store.id, item.product.id) === "in_warehouse");
 
   if (itemCount === 0) {
     return (
@@ -159,28 +168,88 @@ export default function CartPage() {
               </Button>
             </CardHeader>
             <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Product</TableHead>
-                    <TableHead>Store</TableHead>
-                    <TableHead>Quantity</TableHead>
-                    <TableHead className="w-10"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((item) => (
-                    <CartItemRow key={`${item.product.id}-${item.store.id}`} item={item} />
-                  ))}
-                </TableBody>
-              </Table>
+              {inStockItems.length > 0 && (
+                <div className="mb-8">
+                  <div className="flex items-center mb-4">
+                    <ShoppingBag className="h-5 w-5 mr-2" />
+                    <h3 className="text-lg font-medium">In Stock Items (Click & Collect)</h3>
+                  </div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Product</TableHead>
+                        <TableHead>Store</TableHead>
+                        <TableHead>Quantity</TableHead>
+                        <TableHead className="w-10"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {inStockItems.map((item) => (
+                        <CartItemRow key={`${item.product.id}-${item.store.id}`} item={item} />
+                      ))}
+                    </TableBody>
+                  </Table>
+                  
+                  <div className="flex justify-end mt-4">
+                    <Button className="gap-2" onClick={() => alert("Click & Collect order initiated")}>
+                      <ShoppingBag className="h-4 w-4" />
+                      Click & Collect
+                    </Button>
+                  </div>
+                </div>
+              )}
               
-              <div className="flex justify-end mt-6">
+              {orderItems.length > 0 && (
+                <div className="mb-6">
+                  <div className="flex items-center mb-4">
+                    <Truck className="h-5 w-5 mr-2" />
+                    <h3 className="text-lg font-medium">Order Items (Electronic Delivery Integration)</h3>
+                  </div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Product</TableHead>
+                        <TableHead>Store</TableHead>
+                        <TableHead>Quantity</TableHead>
+                        <TableHead className="w-10"></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {orderItems.map((item) => (
+                        <CartItemRow key={`${item.product.id}-${item.store.id}`} item={item} />
+                      ))}
+                    </TableBody>
+                  </Table>
+                  
+                  <div className="flex justify-end mt-4">
+                    <Button className="gap-2" variant="outline" onClick={() => alert("EDI order initiated")}>
+                      <Factory className="h-4 w-4" />
+                      EDI Order
+                    </Button>
+                  </div>
+                </div>
+              )}
+              
+              <Separator className="my-6" />
+              
+              <div className="flex justify-between mt-6 items-center">
                 <Link href="/">
-                  <Button className="gap-2">
+                  <Button variant="outline" className="gap-2">
+                    <ArrowLeft className="h-4 w-4" />
                     Continue Shopping
                   </Button>
                 </Link>
+                
+                <div className="flex gap-3">
+                  <Button className="gap-2" variant="outline" onClick={() => alert("EDI order initiated")}>
+                    <Factory className="h-4 w-4" />
+                    EDI
+                  </Button>
+                  <Button className="gap-2" onClick={() => alert("Click & Collect order initiated")}>
+                    <ShoppingBag className="h-4 w-4" />
+                    Click & Collect
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
