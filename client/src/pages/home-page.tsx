@@ -165,17 +165,26 @@ export default function HomePage() {
     <div className="min-h-screen bg-background">
       <header className="border-b">
         <div className="container mx-auto px-4 py-4">
-          <div className="flex justify-end items-center gap-2 mb-4">
-            <CartDropdown />
-            {user?.isAdmin ? (
-              <Link href="/admin">
-                <Button variant="outline" size="sm">Admin Dashboard</Button>
-              </Link>
-            ) : (
-              <Link href="/auth">
-                <Button variant="outline" size="sm">Login</Button>
-              </Link>
-            )}
+          <div className="flex justify-between md:justify-end items-center gap-2 mb-4">
+            <Link href="/" className="block md:hidden">
+              <img
+                src="/lokaliser-logo.png"
+                alt="Lokaliser"
+                className="h-8"
+              />
+            </Link>
+            <div className="flex items-center gap-2">
+              <CartDropdown />
+              {user?.isAdmin ? (
+                <Link href="/admin">
+                  <Button variant="outline" size="sm">Admin Dashboard</Button>
+                </Link>
+              ) : (
+                <Link href="/auth">
+                  <Button variant="outline" size="sm">Login</Button>
+                </Link>
+              )}
+            </div>
           </div>
           <div className="flex flex-col items-center">
             <div
@@ -187,7 +196,7 @@ export default function HomePage() {
                 setStoreTypeFilter("all");
                 setHighlightedStoreId(undefined);
               }}
-              className="cursor-pointer"
+              className="cursor-pointer hidden md:block"
             >
               <img
                 src="/lokaliser-logo.png"
@@ -195,7 +204,7 @@ export default function HomePage() {
                 className="h-12 mb-4"
               />
             </div>
-            <p className="text-muted-foreground text-sm mb-6">
+            <p className="text-muted-foreground text-sm mb-6 text-center">
               Search for construction materials and stores
             </p>
             {stores && products && (
@@ -210,7 +219,7 @@ export default function HomePage() {
                 
                 {/* Ultra compact filters */}
                 {stores && stores.length > 0 && (
-                  <div className="flex items-center text-xs mt-1.5">
+                  <div className="flex flex-wrap items-center text-xs mt-1.5">
                     <div className="inline-flex items-center bg-muted rounded-l-md px-2 py-1 border-r border-border/30">
                       <Filter className="h-3 w-3 text-muted-foreground mr-1" />
                     </div>
@@ -346,26 +355,28 @@ export default function HomePage() {
                             )}
                           </div>
                           <div>
-                            <Table>
-                              <TableHeader>
-                                <TableRow>
-                                  <TableHead>Product</TableHead>
-                                  <TableHead>Category</TableHead>
-                                  <TableHead>Status</TableHead>
-                                </TableRow>
-                              </TableHeader>
-                              <TableBody>
-                                <TableRow>
-                                  <TableCell className="font-medium">
-                                    {selectedProduct.name}
-                                  </TableCell>
-                                  <TableCell>{selectedProduct.category}</TableCell>
-                                  <TableCell>
-                                    {getInventoryStatus(getStoreInventoryStatus(selectedStore, selectedProduct))}
-                                  </TableCell>
-                                </TableRow>
-                              </TableBody>
-                            </Table>
+                            <div className="overflow-x-auto">
+                              <Table>
+                                <TableHeader>
+                                  <TableRow>
+                                    <TableHead>Product</TableHead>
+                                    <TableHead>Category</TableHead>
+                                    <TableHead>Status</TableHead>
+                                  </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                  <TableRow>
+                                    <TableCell className="font-medium">
+                                      {selectedProduct.name}
+                                    </TableCell>
+                                    <TableCell>{selectedProduct.category}</TableCell>
+                                    <TableCell>
+                                      {getInventoryStatus(getStoreInventoryStatus(selectedStore, selectedProduct))}
+                                    </TableCell>
+                                  </TableRow>
+                                </TableBody>
+                              </Table>
+                            </div>
                             
                             {/* Add to Cart button */}
                             {getStoreInventoryStatus(selectedStore, selectedProduct) !== "not_in_stock" && (
@@ -464,43 +475,45 @@ export default function HomePage() {
                                 )}
                               </div>
                               <div>
-                                <Table>
-                                  <TableHeader>
-                                    <TableRow>
-                                      <TableHead>Product</TableHead>
-                                      <TableHead>Category</TableHead>
-                                      <TableHead>Status</TableHead>
-                                      <TableHead className="w-[100px]"></TableHead>
-                                    </TableRow>
-                                  </TableHeader>
-                                  <TableBody>
-                                    <TableRow>
-                                      <TableCell className="font-medium">
-                                        {selectedProduct.name}
-                                      </TableCell>
-                                      <TableCell>{selectedProduct.category}</TableCell>
-                                      <TableCell>
-                                        {getInventoryStatus(getStoreInventoryStatus(store, selectedProduct))}
-                                      </TableCell>
-                                      <TableCell>
-                                        {getStoreInventoryStatus(store, selectedProduct) !== "not_in_stock" && (
-                                          <Button 
-                                            variant="ghost" 
-                                            size="sm"
-                                            className="w-full gap-1"
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              addItem(selectedProduct, store);
-                                            }}
-                                          >
-                                            <ShoppingCart className="h-3 w-3" />
-                                            <span className="text-xs">Add</span>
-                                          </Button>
-                                        )}
-                                      </TableCell>
-                                    </TableRow>
-                                  </TableBody>
-                                </Table>
+                                <div className="overflow-x-auto">
+                                  <Table>
+                                    <TableHeader>
+                                      <TableRow>
+                                        <TableHead>Product</TableHead>
+                                        <TableHead>Category</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead className="w-[100px]"></TableHead>
+                                      </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                      <TableRow>
+                                        <TableCell className="font-medium">
+                                          {selectedProduct.name}
+                                        </TableCell>
+                                        <TableCell>{selectedProduct.category}</TableCell>
+                                        <TableCell>
+                                          {getInventoryStatus(getStoreInventoryStatus(store, selectedProduct))}
+                                        </TableCell>
+                                        <TableCell>
+                                          {getStoreInventoryStatus(store, selectedProduct) !== "not_in_stock" && (
+                                            <Button 
+                                              variant="ghost" 
+                                              size="sm"
+                                              className="w-full gap-1"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                addItem(selectedProduct, store);
+                                              }}
+                                            >
+                                              <ShoppingCart className="h-3 w-3" />
+                                              <span className="text-xs">Add</span>
+                                            </Button>
+                                          )}
+                                        </TableCell>
+                                      </TableRow>
+                                    </TableBody>
+                                  </Table>
+                                </div>
                               </div>
                             </div>
                           </div>
