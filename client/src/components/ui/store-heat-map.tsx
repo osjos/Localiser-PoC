@@ -64,7 +64,7 @@ function UserLocationMarker({ userLocation }: { userLocation: [number, number] |
           <div className="text-sm font-medium">Your location</div>
         </Popup>
       </Marker>
-      <Circle center={userLocation} radius={5000} pathOptions={{ color: 'blue', fillColor: 'blue', fillOpacity: 0.1 }} />
+      <Circle center={userLocation} radius={5000} pathOptions={{ color: '#93c5fd', fillColor: '#3b82f6', fillOpacity: 0.08 }} />
     </>
   );
 }
@@ -322,6 +322,13 @@ export function StoreHeatMap({
               key={store.id}
               position={[store.latitude, store.longitude]}
               icon={getCustomIcon(store.id, store.chainAffiliation, status)}
+              eventHandlers={{
+                click: () => {
+                  // Highlight the store when clicked
+                  console.log(`Clicked store: ${store.name}`);
+                  // If provided, we could set the highlighted store ID here
+                }
+              }}
             >
               <Popup>
                 <div className="p-2">
@@ -331,6 +338,12 @@ export function StoreHeatMap({
                   </div>
                   <p className="text-sm">{store.streetAddress}</p>
                   <p className="text-sm">{store.city}</p>
+                  <p className="text-sm">
+                    <strong>Opening Hours:</strong> {store.openingHours}
+                  </p>
+                  <p className="text-sm">
+                    <strong>Phone:</strong> {store.phone}
+                  </p>
                   {store.chainAffiliation && (
                     <p className="text-sm text-muted-foreground mt-1">
                       Chain: {store.chainAffiliation}

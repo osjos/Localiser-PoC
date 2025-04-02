@@ -43,39 +43,13 @@
 
 /* Status indicators */
 .store-marker-in-stock .store-marker-inner {
-  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.4);
-}
-
-.store-marker-in-stock .store-marker-inner::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 14px;
-  height: 14px;
-  background-color: #22c55e;
-  border: 2px solid white;
-  border-radius: 50%;
-  z-index: 1;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.5);
+  border: 2px solid #22c55e !important;
 }
 
 .store-marker-in-warehouse .store-marker-inner {
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.4);
-}
-
-.store-marker-in-warehouse .store-marker-inner::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 14px;
-  height: 14px;
-  background-color: #3b82f6;
-  border: 2px solid white;
-  border-radius: 50%;
-  z-index: 1;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+  border: 2px solid #3b82f6 !important;
 }
 
 /* Highlighted store marker */
