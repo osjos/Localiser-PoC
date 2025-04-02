@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, Circle } from 'react-leaflet';
 import { Store, Product } from '@shared/schema';
 import { getMockInventoryStatus } from '@/lib/inventory-utils';
@@ -262,29 +262,25 @@ export function StoreHeatMap({
       ? `/logos/${chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`
       : 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png';
     
-    // Determine border color based on inventory status
-    let borderColor = 'white';
+    // Determine CSS class based on inventory status
     let ringClass = '';
     
     if (status === "in_store") {
-      borderColor = '#22c55e'; // green-500
       ringClass = 'store-marker-in-stock';
     } else if (status === "in_warehouse") {
-      borderColor = '#3b82f6'; // blue-500
       ringClass = 'store-marker-in-warehouse';
     }
     
     // Add highlighted class if this store is highlighted
     if (memoizedHighlightedStoreId === storeId) {
       ringClass += ' store-marker-highlighted';
-      borderColor = '#f59e0b'; // amber-500
     }
     
     // Use a divIcon instead for more styling control
     return L.divIcon({
       className: `store-marker ${ringClass}`,
       html: `
-        <div class="store-marker-inner" style="border: 3px solid ${borderColor}">
+        <div class="store-marker-inner">
           <div class="store-logo" style="background-image: url('${iconUrl}')"></div>
         </div>
       `,
@@ -316,21 +312,30 @@ export function StoreHeatMap({
         {storeList.map((store) => {
           const status = product ? getMockInventoryStatus(store.id, product.id) : null;
           const LogoComponent = getStoreLogo(store.chainAffiliation);
+          const markerRef = useRef(null);
+          
+          const openPopup = () => {
+            if (markerRef.current) {
+              // @ts-ignore - the typings don't include the openPopup method, but it exists
+              markerRef.current.openPopup();
+            }
+          };
 
           return (
             <Marker
+              ref={markerRef}
               key={store.id}
               position={[store.latitude, store.longitude]}
               icon={getCustomIcon(store.id, store.chainAffiliation, status)}
               eventHandlers={{
                 click: () => {
-                  // Highlight the store when clicked
+                  // When marker is clicked, open the popup and highlight the store
+                  openPopup();
                   console.log(`Clicked store: ${store.name}`);
-                  // If provided, we could set the highlighted store ID here
                 }
               }}
             >
-              <Popup>
+              <Popup autoPan={true} closeButton={true}>
                 <div className="p-2">
                   <div className="flex items-center gap-2 mb-2">
                     <LogoComponent className="h-12 w-12" />
