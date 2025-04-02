@@ -12,7 +12,7 @@
   }
 }
 
-/* Clean marker styles with no shadows or extra dots */
+/* Remove any shadow elements and clean up marker styles */
 .leaflet-div-icon,
 .leaflet-marker-icon {
   background: transparent !important;
@@ -20,51 +20,11 @@
   box-shadow: none !important;
 }
 
-.store-marker {
+.store-marker,
+.user-location-marker {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-}
-
-.store-marker-inner {
-  width: 100%;
-  height: 100%;
-  background-color: white;
-  border-radius: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  border: 2px solid white;
-  box-shadow: none !important;
-  overflow: hidden;
-}
-
-.store-logo {
-  width: 90%;
-  height: 90%;
-  background-size: contain;
-  background-position: center;
-  background-repeat: no-repeat;
-  border-radius: 100%;
-}
-
-/* Status indicators - clean rings only */
-.store-marker-in-stock .store-marker-inner {
-  border: 3px solid #22c55e !important;
-  box-shadow: none !important;
-}
-
-.store-marker-in-warehouse .store-marker-inner {
-  border: 3px solid #3b82f6 !important;
-  box-shadow: none !important;
-}
-
-/* Highlighted store marker */
-.store-marker-highlighted .store-marker-inner {
-  border: 4px solid #f59e0b !important;
-  box-shadow: none !important;
-  z-index: 1000 !important;
 }
 
 /* Remove any shadow elements in Leaflet */
