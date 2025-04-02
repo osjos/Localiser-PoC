@@ -95,10 +95,16 @@ function StoreMarker({ store, icon, status, product, LogoComponent }: {
       position={[store.latitude, store.longitude]}
       icon={icon}
       eventHandlers={{
-        click: () => {
+        click: (e) => {
           console.log(`Clicked store: ${store.name}`);
           // Store the current highlighted store ID in window for other components to access
           window.__highlightedStoreId = store.id;
+          
+          // Explicitly open the popup when marker is clicked
+          const marker = e.target;
+          if (marker) {
+            marker.openPopup();
+          }
         }
       }}
     >
