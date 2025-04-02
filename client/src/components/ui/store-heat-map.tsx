@@ -255,7 +255,7 @@ export function StoreHeatMap({
     }
   }, [storeList, onStoresFiltered]);
 
-  // Create a custom icon for each store based on its chain affiliation and inventory status
+  // Create a clean custom icon for each store 
   const getCustomIcon = (storeId: number, chainAffiliation: string | null, status: string | null = null) => {
     // Create a custom icon URL using the chain affiliation
     const iconUrl = chainAffiliation 
@@ -276,7 +276,7 @@ export function StoreHeatMap({
       ringClass += ' store-marker-highlighted';
     }
     
-    // Use a divIcon instead for more styling control
+    // New clean implementation with no shadows
     return L.divIcon({
       className: `store-marker ${ringClass}`,
       html: `
@@ -284,9 +284,9 @@ export function StoreHeatMap({
           <div class="store-logo" style="background-image: url('${iconUrl}')"></div>
         </div>
       `,
-      iconSize: [42, 42],
-      iconAnchor: [21, 42],
-      popupAnchor: [0, -42]
+      iconSize: [30, 30],
+      iconAnchor: [15, 15],
+      popupAnchor: [0, -18]
     });
   };
 
@@ -320,20 +320,23 @@ export function StoreHeatMap({
               icon={getCustomIcon(store.id, store.chainAffiliation, status)}
               eventHandlers={{
                 click: () => {
-                  // When marker is clicked
                   console.log(`Clicked store: ${store.name}`);
                 }
               }}
             >
-              <Popup autoPan={true}>
-                <div className="p-2">
+              <Popup 
+                autoPan={true}
+                closeButton={true}
+                minWidth={200}
+              >
+                <div className="p-2 store-popup">
                   <div className="flex items-center gap-2 mb-2">
                     <LogoComponent className="h-12 w-12" />
-                    <h3 className="font-bold">{store.name}</h3>
+                    <h3 className="font-bold text-base">{store.name}</h3>
                   </div>
-                  <p className="text-sm">{store.streetAddress}</p>
+                  <p className="text-sm mt-1">{store.streetAddress}</p>
                   <p className="text-sm">{store.city}</p>
-                  <p className="text-sm">
+                  <p className="text-sm mt-1">
                     <strong>Opening Hours:</strong> {store.openingHours}
                   </p>
                   <p className="text-sm">
@@ -344,20 +347,26 @@ export function StoreHeatMap({
                       Chain: {store.chainAffiliation}
                     </p>
                   )}
-                  {status && (
-                    <div className="mt-2">
-                      <p className="text-xs font-semibold">Inventory Status for {product?.name}:</p>
+                  {status && product && (
+                    <div className="mt-2 border-t pt-2">
+                      <p className="text-xs font-semibold">Inventory Status for {product.name}:</p>
                       <div className="space-y-1 mt-1">
                         {status === "in_store" && (
                           <div className="flex items-center gap-2">
                             <span className="w-3 h-3 rounded-full bg-green-500"></span>
-                            <span className="text-xs">In Stock</span>
+                            <span className="text-xs">Available In Store</span>
                           </div>
                         )}
                         {status === "in_warehouse" && (
                           <div className="flex items-center gap-2">
                             <span className="w-3 h-3 rounded-full bg-blue-500"></span>
-                            <span className="text-xs">Order</span>
+                            <span className="text-xs">Available to Order</span>
+                          </div>
+                        )}
+                        {status === "not_in_stock" && (
+                          <div className="flex items-center gap-2">
+                            <span className="w-3 h-3 rounded-full bg-gray-300"></span>
+                            <span className="text-xs">Not Available</span>
                           </div>
                         )}
                       </div>
