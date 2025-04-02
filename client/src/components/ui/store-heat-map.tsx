@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap, Circle } from 'react-leaflet';
 import { Store, Product } from '@shared/schema';
 import { getMockInventoryStatus } from '@/lib/inventory-utils';
@@ -312,30 +312,20 @@ export function StoreHeatMap({
         {storeList.map((store) => {
           const status = product ? getMockInventoryStatus(store.id, product.id) : null;
           const LogoComponent = getStoreLogo(store.chainAffiliation);
-          const markerRef = useRef(null);
           
-          const openPopup = () => {
-            if (markerRef.current) {
-              // @ts-ignore - the typings don't include the openPopup method, but it exists
-              markerRef.current.openPopup();
-            }
-          };
-
           return (
             <Marker
-              ref={markerRef}
               key={store.id}
               position={[store.latitude, store.longitude]}
               icon={getCustomIcon(store.id, store.chainAffiliation, status)}
               eventHandlers={{
                 click: () => {
-                  // When marker is clicked, open the popup and highlight the store
-                  openPopup();
+                  // When marker is clicked
                   console.log(`Clicked store: ${store.name}`);
                 }
               }}
             >
-              <Popup autoPan={true} closeButton={true}>
+              <Popup autoPan={true}>
                 <div className="p-2">
                   <div className="flex items-center gap-2 mb-2">
                     <LogoComponent className="h-12 w-12" />
