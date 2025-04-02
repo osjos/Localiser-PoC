@@ -60,13 +60,11 @@ function StoreMarker({ store, icon, status, product, LogoComponent }: {
   product: Product | null;
   LogoComponent: React.FC<{ className?: string }>
 }) {
-  const popupRef = useRef<L.Popup>(null);
   const markerRef = useRef<L.Marker>(null);
-  
-  // Set initial highlight state based on the window property
+
   useEffect(() => {
-    if (window.__highlightedStoreId === store.id) {
-      // Use setTimeout to ensure marker ref is set
+    // If this is the highlighted store, open the popup
+    if (window.__highlightedStoreId === store.id && markerRef.current) {
       setTimeout(() => {
         if (markerRef.current) {
           markerRef.current.openPopup();
@@ -74,20 +72,16 @@ function StoreMarker({ store, icon, status, product, LogoComponent }: {
       }, 200);
     }
   }, [store.id, window.__highlightedStoreId]);
-  
-  // Also update when the component receives an updated highlighted ID
-  useEffect(() => {
-    if (window.__highlightedStoreId === store.id) {
-      if (markerRef.current) {
-        markerRef.current.openPopup();
-      } 
-    } else {
-      // Close popup for markers that aren't highlighted
-      if (markerRef.current) {
-        markerRef.current.closePopup();
-      }
+
+  // Use a custom handler to handle clicks
+  const handleMarkerClick = () => {
+    console.log(`Clicked store: ${store.name}`);
+    window.__highlightedStoreId = store.id;
+    
+    if (markerRef.current) {
+      markerRef.current.openPopup();
     }
-  }, [window.__highlightedStoreId, store.id]);
+  };
 
   return (
     <Marker
@@ -95,21 +89,10 @@ function StoreMarker({ store, icon, status, product, LogoComponent }: {
       position={[store.latitude, store.longitude]}
       icon={icon}
       eventHandlers={{
-        click: (e) => {
-          console.log(`Clicked store: ${store.name}`);
-          // Store the current highlighted store ID in window for other components to access
-          window.__highlightedStoreId = store.id;
-          
-          // Explicitly open the popup when marker is clicked
-          const marker = e.target;
-          if (marker) {
-            marker.openPopup();
-          }
-        }
+        click: handleMarkerClick,
       }}
     >
-      <Popup 
-        ref={popupRef}
+      <Popup
         autoPan={true}
         closeButton={true}
         minWidth={200}
