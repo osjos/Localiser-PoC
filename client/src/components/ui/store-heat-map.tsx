@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap, Circle } from 'react-leaflet';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, useMap, Circle, useMapEvents } from 'react-leaflet';
 import { Store, Product } from '@shared/schema';
 import { getMockInventoryStatus } from '@/lib/inventory-utils';
 import { getStoreLogo } from '@/lib/utils';
@@ -7,6 +7,13 @@ import { Navigation, MapPin } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.heat';
+
+// Add type declaration for window.__highlightedStoreId
+declare global {
+  interface Window {
+    __highlightedStoreId?: number;
+  }
+}
 
 // Fix for default marker icons in React-Leaflet
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -33,6 +40,121 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
     Math.sin(dLon/2) * Math.sin(dLon/2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
   return R * c; // Distance in km
+}
+
+// Component to handle map click events
+function MapEventHandler() {
+  const map = useMapEvents({
+    click: (e) => {
+      console.log('Map clicked', e.latlng);
+    },
+  });
+  return null;
+}
+
+// Custom marker component with popup reference handling
+function StoreMarker({ store, icon, status, product, LogoComponent }: { 
+  store: Store; 
+  icon: L.DivIcon; 
+  status: string | null;
+  product: Product | null;
+  LogoComponent: React.FC<{ className?: string }>
+}) {
+  const popupRef = useRef<L.Popup>(null);
+  const markerRef = useRef<L.Marker>(null);
+  
+  // Set initial highlight state based on the window property
+  useEffect(() => {
+    if (window.__highlightedStoreId === store.id) {
+      // Use setTimeout to ensure marker ref is set
+      setTimeout(() => {
+        if (markerRef.current) {
+          markerRef.current.openPopup();
+        }
+      }, 200);
+    }
+  }, [store.id, window.__highlightedStoreId]);
+  
+  // Also update when the component receives an updated highlighted ID
+  useEffect(() => {
+    if (window.__highlightedStoreId === store.id) {
+      if (markerRef.current) {
+        markerRef.current.openPopup();
+      } 
+    } else {
+      // Close popup for markers that aren't highlighted
+      if (markerRef.current) {
+        markerRef.current.closePopup();
+      }
+    }
+  }, [window.__highlightedStoreId, store.id]);
+
+  return (
+    <Marker
+      ref={markerRef}
+      position={[store.latitude, store.longitude]}
+      icon={icon}
+      eventHandlers={{
+        click: () => {
+          console.log(`Clicked store: ${store.name}`);
+          // Store the current highlighted store ID in window for other components to access
+          window.__highlightedStoreId = store.id;
+        }
+      }}
+    >
+      <Popup 
+        ref={popupRef}
+        autoPan={true}
+        closeButton={true}
+        minWidth={200}
+      >
+        <div className="p-3 store-popup">
+          <div className="flex items-center gap-2 mb-2">
+            <LogoComponent className="h-10 w-10" />
+            <h3 className="font-bold text-base">{store.name}</h3>
+          </div>
+          <p className="text-sm mt-1">{store.streetAddress}</p>
+          <p className="text-sm">{store.city}</p>
+          <p className="text-sm mt-1">
+            <strong>Opening Hours:</strong> {store.openingHours}
+          </p>
+          <p className="text-sm">
+            <strong>Phone:</strong> {store.phone}
+          </p>
+          {store.chainAffiliation && (
+            <p className="text-sm text-muted-foreground mt-1">
+              Chain: {store.chainAffiliation}
+            </p>
+          )}
+          {status && product && (
+            <div className="mt-2 border-t pt-2">
+              <p className="text-xs font-semibold">Inventory Status for {product.name}:</p>
+              <div className="space-y-1 mt-1">
+                {status === "in_store" && (
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-green-500"></span>
+                    <span className="text-xs">Available In Store</span>
+                  </div>
+                )}
+                {status === "in_warehouse" && (
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-blue-500"></span>
+                    <span className="text-xs">Available to Order</span>
+                  </div>
+                )}
+                {status === "not_in_stock" && (
+                  <div className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full bg-gray-300"></span>
+                    <span className="text-xs">Not Available</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </Popup>
+    </Marker>
+  );
 }
 
 // Component to center map on user's location
@@ -203,6 +325,13 @@ export function StoreHeatMap({
   // Add highlightedStoreId to dependencies
   const memoizedHighlightedStoreId = useMemo(() => highlightedStoreId, [highlightedStoreId]);
   
+  // When highlightedStoreId prop changes, update the global window property
+  useEffect(() => {
+    if (highlightedStoreId) {
+      window.__highlightedStoreId = highlightedStoreId;
+    }
+  }, [highlightedStoreId]);
+  
   // First apply store type filtering
   let filteredByType = stores;
   if (storeTypeFilter === "retail") {
@@ -340,73 +469,23 @@ export function StoreHeatMap({
           storeTypeFilter={storeTypeFilter}
           inventoryFilter={inventoryFilter}
         />
+        <MapEventHandler />
         {userLocation && <UserLocationMarker userLocation={userLocation} />}
         {storeList.map((store) => {
           const status = product ? getMockInventoryStatus(store.id, product.id) : null;
           const LogoComponent = getStoreLogo(store.chainAffiliation);
+          const icon = getCustomIcon(store.id, store.chainAffiliation, status);
           
+          // Use the custom StoreMarker component which handles refs and popup state
           return (
-            <Marker
+            <StoreMarker
               key={store.id}
-              position={[store.latitude, store.longitude]}
-              icon={getCustomIcon(store.id, store.chainAffiliation, status)}
-              eventHandlers={{
-                click: () => {
-                  console.log(`Clicked store: ${store.name}`);
-                }
-              }}
-            >
-              <Popup 
-                autoPan={true}
-                closeButton={true}
-                minWidth={200}
-              >
-                <div className="p-2 store-popup">
-                  <div className="flex items-center gap-2 mb-2">
-                    <LogoComponent className="h-12 w-12" />
-                    <h3 className="font-bold text-base">{store.name}</h3>
-                  </div>
-                  <p className="text-sm mt-1">{store.streetAddress}</p>
-                  <p className="text-sm">{store.city}</p>
-                  <p className="text-sm mt-1">
-                    <strong>Opening Hours:</strong> {store.openingHours}
-                  </p>
-                  <p className="text-sm">
-                    <strong>Phone:</strong> {store.phone}
-                  </p>
-                  {store.chainAffiliation && (
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Chain: {store.chainAffiliation}
-                    </p>
-                  )}
-                  {status && product && (
-                    <div className="mt-2 border-t pt-2">
-                      <p className="text-xs font-semibold">Inventory Status for {product.name}:</p>
-                      <div className="space-y-1 mt-1">
-                        {status === "in_store" && (
-                          <div className="flex items-center gap-2">
-                            <span className="w-3 h-3 rounded-full bg-green-500"></span>
-                            <span className="text-xs">Available In Store</span>
-                          </div>
-                        )}
-                        {status === "in_warehouse" && (
-                          <div className="flex items-center gap-2">
-                            <span className="w-3 h-3 rounded-full bg-blue-500"></span>
-                            <span className="text-xs">Available to Order</span>
-                          </div>
-                        )}
-                        {status === "not_in_stock" && (
-                          <div className="flex items-center gap-2">
-                            <span className="w-3 h-3 rounded-full bg-gray-300"></span>
-                            <span className="text-xs">Not Available</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </Popup>
-            </Marker>
+              store={store}
+              icon={icon}
+              status={status}
+              product={product || null}
+              LogoComponent={LogoComponent}
+            />
           );
         })}
       </MapContainer>
