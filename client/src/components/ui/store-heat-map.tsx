@@ -52,13 +52,22 @@ function UserLocationMarker({ userLocation }: { userLocation: [number, number] |
       <Marker 
         position={userLocation} 
         icon={new L.DivIcon({
-          html: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="11" fill="white" stroke="#93c5fd" stroke-width="2" />
-            <polygon points="8 12, 16 8, 12 16, 12 12, 8 12" fill="#3b82f6" />
-          </svg>`,
+          html: `<div style="
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 3px solid #93c5fd;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: none;
+          ">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-navigation"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+          </div>`,
           className: 'user-location-marker',
-          iconSize: [24, 24],
-          iconAnchor: [12, 12]
+          iconSize: [30, 30],
+          iconAnchor: [15, 15]
         })}
       >
         <Popup>
@@ -256,37 +265,60 @@ export function StoreHeatMap({
     }
   }, [storeList, onStoresFiltered]);
 
-  // Simplest possible marker implementation with no extras
+  // Simple minimalist marker with only a colored ring
   const getCustomIcon = (storeId: number, chainAffiliation: string | null, status: string | null = null) => {
-    // Determine ring color based on status
-    let ringColor = '#ffffff'; // Default white
+    // Determine border color based on status
+    let borderColor = '#ffffff'; // Default white
+    let className = 'store-marker';
     
     if (status === "in_store") {
-      ringColor = '#22c55e'; // Green for in stock
+      borderColor = '#22c55e'; // Green
+      className += ' store-marker-in-stock';
     } else if (status === "in_warehouse") {
-      ringColor = '#3b82f6'; // Blue for in warehouse
+      borderColor = '#3b82f6'; // Blue
+      className += ' store-marker-in-warehouse';
     }
     
-    // Highlight if this store matches highlighted ID
+    // Highlight marker if it matches the highlighted ID
     if (memoizedHighlightedStoreId === storeId) {
-      ringColor = '#f59e0b'; // Orange for highlighted
+      borderColor = '#f59e0b'; // Orange highlight
+      className += ' store-marker-highlighted';
     }
     
-    // Create an SVG marker with a colored circle and embedded logo
-    const svg = `
-      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="11" fill="white" stroke="${ringColor}" stroke-width="2"/>
-        <circle cx="12" cy="12" r="9" fill="white"/>
-      </svg>
-    `;
+    // Get logo URL or use default
+    const logoUrl = chainAffiliation 
+      ? `/logos/${chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`
+      : 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png';
     
-    // Create a very basic div icon with the SVG
+    // Create a pure CSS marker with no shadows
     return L.divIcon({
-      html: svg,
-      className: 'store-marker-simple',
-      iconSize: [24, 24],
-      iconAnchor: [12, 12],
-      popupAnchor: [0, -12]
+      className: className,
+      html: `
+        <div style="
+          width: 30px;
+          height: 30px;
+          border-radius: 50%;
+          border: 3px solid ${borderColor};
+          background: white;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: none;
+        ">
+          <div style="
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-image: url('${logoUrl}');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+          "></div>
+        </div>
+      `,
+      iconSize: [30, 30],
+      iconAnchor: [15, 15],
+      popupAnchor: [0, -18]
     });
   };
 
@@ -296,8 +328,6 @@ export function StoreHeatMap({
         center={[SWEDEN_CENTER.lat, SWEDEN_CENTER.lng]}
         zoom={5}
         style={{ height: "100%", width: "100%" }}
-        closePopupOnClick={true}
-        zoomControl={true}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -321,8 +351,8 @@ export function StoreHeatMap({
               position={[store.latitude, store.longitude]}
               icon={getCustomIcon(store.id, store.chainAffiliation, status)}
               eventHandlers={{
-                click: (e) => {
-                  e.target.openPopup();
+                click: () => {
+                  console.log(`Clicked store: ${store.name}`);
                 }
               }}
             >
