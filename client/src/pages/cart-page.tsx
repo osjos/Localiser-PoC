@@ -232,24 +232,13 @@ export default function CartPage() {
               
               <Separator className="my-6" />
               
-              <div className="flex justify-between mt-6 items-center">
+              <div className="flex justify-start mt-6 items-center">
                 <Link href="/">
                   <Button variant="outline" className="gap-2">
                     <ArrowLeft className="h-4 w-4" />
                     Continue Shopping
                   </Button>
                 </Link>
-                
-                <div className="flex gap-3">
-                  <Button className="gap-2" variant="outline" onClick={() => alert("EDI order initiated")}>
-                    <Factory className="h-4 w-4" />
-                    EDI
-                  </Button>
-                  <Button className="gap-2" onClick={() => alert("Click & Collect order initiated")}>
-                    <ShoppingBag className="h-4 w-4" />
-                    Click & Collect
-                  </Button>
-                </div>
               </div>
             </CardContent>
           </Card>
