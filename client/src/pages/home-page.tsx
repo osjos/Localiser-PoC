@@ -427,6 +427,23 @@ export default function HomePage() {
                               <strong>Chain:</strong> {store.chainAffiliation}
                             </p>
                           )}
+                          
+                          {selectedProduct && getStoreInventoryStatus(store, selectedProduct) !== "not_in_stock" && (
+                            <div className="mt-4">
+                              <Button 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  addItem(selectedProduct, store);
+                                }}
+                                className="w-full gap-2"
+                                variant="outline"
+                                size="sm"
+                              >
+                                <ShoppingCart className="h-4 w-4" />
+                                Add to Cart
+                              </Button>
+                            </div>
+                          )}
                         </div>
                         {selectedProduct && (
                           <div>
