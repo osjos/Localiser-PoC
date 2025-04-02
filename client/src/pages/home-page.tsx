@@ -1,13 +1,14 @@
 import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
+import { useCart } from "@/hooks/use-cart";
 import { Store, Product, Inventory } from "@shared/schema";
 import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UnifiedSearch } from "@/components/ui/unified-search";
 import { StoreHeatMap } from "@/components/ui/store-heat-map";
-import { Loader2, Store as StoreIcon, X, Filter } from "lucide-react";
+import { Loader2, Store as StoreIcon, X, Filter, ShoppingCart } from "lucide-react";
 import { getStoreLogo } from "@/lib/utils";
 import {
   Table,
@@ -29,6 +30,7 @@ import {
   ToggleGroup,
   ToggleGroupItem
 } from "@/components/ui/toggle-group";
+import { CartDropdown } from "@/components/ui/cart-dropdown";
 
 import { getMockInventoryStatus, hasProductAvailable as checkProductAvailable } from "@/lib/inventory-utils";
 
@@ -93,6 +95,7 @@ const ProductImage = ({ product }: { product: Product }) => {
 
 export default function HomePage() {
   const { user } = useAuth();
+  const { addItem } = useCart();
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedStore, setSelectedStore] = useState<Store | null>(null);
   
@@ -162,7 +165,8 @@ export default function HomePage() {
     <div className="min-h-screen bg-background">
       <header className="border-b">
         <div className="container mx-auto px-4 py-4">
-          <div className="flex justify-end mb-4">
+          <div className="flex justify-end items-center gap-2 mb-4">
+            <CartDropdown />
             {user?.isAdmin ? (
               <Link href="/admin">
                 <Button variant="outline" size="sm">Admin Dashboard</Button>
@@ -362,6 +366,22 @@ export default function HomePage() {
                                 </TableRow>
                               </TableBody>
                             </Table>
+                            
+                            {/* Add to Cart button */}
+                            {getStoreInventoryStatus(selectedStore, selectedProduct) !== "not_in_stock" && (
+                              <div className="mt-4">
+                                <Button 
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    addItem(selectedProduct, selectedStore);
+                                  }}
+                                  className="w-full gap-2"
+                                >
+                                  <ShoppingCart className="h-4 w-4" />
+                                  Add to Cart
+                                </Button>
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -433,6 +453,7 @@ export default function HomePage() {
                                       <TableHead>Product</TableHead>
                                       <TableHead>Category</TableHead>
                                       <TableHead>Status</TableHead>
+                                      <TableHead className="w-[100px]"></TableHead>
                                     </TableRow>
                                   </TableHeader>
                                   <TableBody>
@@ -443,6 +464,22 @@ export default function HomePage() {
                                       <TableCell>{selectedProduct.category}</TableCell>
                                       <TableCell>
                                         {getInventoryStatus(getStoreInventoryStatus(store, selectedProduct))}
+                                      </TableCell>
+                                      <TableCell>
+                                        {getStoreInventoryStatus(store, selectedProduct) !== "not_in_stock" && (
+                                          <Button 
+                                            variant="ghost" 
+                                            size="sm"
+                                            className="w-full gap-1"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              addItem(selectedProduct, store);
+                                            }}
+                                          >
+                                            <ShoppingCart className="h-3 w-3" />
+                                            <span className="text-xs">Add</span>
+                                          </Button>
+                                        )}
                                       </TableCell>
                                     </TableRow>
                                   </TableBody>
