@@ -12,43 +12,56 @@
   }
 }
 
-/* Remove any shadow elements and clean up marker styles */
+/* Complete cleanup of all Leaflet elements */
 .leaflet-div-icon,
-.leaflet-marker-icon {
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-interactive {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
+  filter: none !important;
 }
 
-.store-marker,
-.user-location-marker {
+.store-marker *,
+.user-location-marker * {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
+  filter: none !important;
 }
 
-/* Remove any shadow elements in Leaflet */
-.leaflet-shadow-pane {
+/* Disable all shadow elements */
+.leaflet-shadow-pane,
+.leaflet-marker-shadow {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+}
+
+/* Fix icon rendering issues */
+.leaflet-marker-pane img {
   display: none !important;
 }
 
-/* Ensure popups appear above markers */
+/* Ensure popups appear above markers and work correctly */
 .leaflet-popup {
-  z-index: 1010 !important;
+  z-index: 9999 !important;
 }
 
-/* Style the popups */
 .leaflet-popup-content-wrapper {
-  border-radius: 8px;
-  padding: 0;
+  border-radius: 8px !important;
+  padding: 0 !important;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.1) !important;
 }
 
 .leaflet-popup-content {
-  margin: 0;
+  margin: 0 !important;
   width: auto !important;
-  min-width: 220px;
+  min-width: 220px !important;
 }
 
 .store-popup {
   font-family: system-ui, -apple-system, sans-serif;
+  padding: 12px !important;
 }
