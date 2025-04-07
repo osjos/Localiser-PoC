@@ -151,8 +151,16 @@ function UserLocationMarker({ userLocation }: { userLocation: [number, number] |
 
   useEffect(() => {
     if (userLocation) {
-      // Restore behavior that zooms to user location when available
-      map.setView(userLocation, 10);
+      // Log that we're centering the map on user's location
+      console.log("Centering map on user location:", userLocation);
+      
+      // Set a higher zoom level (11) for better visibility of nearby stores
+      map.setView(userLocation, 11);
+      
+      // Ensure the view change is applied (sometimes needed for Leaflet)
+      setTimeout(() => {
+        map.invalidateSize();
+      }, 100);
     }
   }, [map, userLocation]);
 
@@ -264,21 +272,18 @@ export function StoreMap({
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
   const [userLocationFetchingStatus, setUserLocationFetchingStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
 
-  // Try to get user's location when component mounts
+  // Set user location directly to Stockholm coordinates
   useEffect(() => {
-    if (navigator.geolocation && userLocationFetchingStatus === 'idle') {
+    if (userLocationFetchingStatus === 'idle') {
       setUserLocationFetchingStatus('loading');
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setUserLocation([position.coords.latitude, position.coords.longitude]);
-          setUserLocationFetchingStatus('success');
-        },
-        (error) => {
-          console.error("Error getting user location:", error);
-          setUserLocationFetchingStatus('error');
-        },
-        { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
-      );
+      
+      // For Stockholm, Sweden coordinates (approximate)
+      const stockholmCoordinates: [number, number] = [59.334591, 18.063240];
+      
+      // Skip browser geolocation API and directly use Stockholm coordinates
+      console.log("Using Stockholm coordinates directly as requested by user");
+      setUserLocation(stockholmCoordinates);
+      setUserLocationFetchingStatus('success');
     }
   }, [userLocationFetchingStatus]);
   // Add highlightedStoreId to dependencies
@@ -410,11 +415,15 @@ export function StoreMap({
     });
   };
 
+  // Use Stockholm as the default center if we don't have user location yet
+  const initialCenter = userLocation || [59.334591, 18.063240];
+  const initialZoom = userLocation ? 11 : 7; // Higher zoom if we have user location
+  
   return (
     <div className={`w-full h-[350px] sm:h-[400px] md:h-[500px] rounded-lg overflow-hidden relative ${className}`} style={{ zIndex: 1 }}>
       <MapContainer
-        center={[SWEDEN_CENTER.lat, SWEDEN_CENTER.lng]}
-        zoom={5}
+        center={initialCenter}
+        zoom={initialZoom}
         style={{ height: "100%", width: "100%" }}
       >
         <TileLayer
