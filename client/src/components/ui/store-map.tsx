@@ -148,20 +148,55 @@ function StoreMarker({ store, icon, status, product, LogoComponent }: {
 // Component to center map on user's location
 function UserLocationMarker({ userLocation }: { userLocation: [number, number] | null }) {
   const map = useMap();
+  const didSetViewRef = useRef(false);
 
+  // When user location changes, center map on user location
   useEffect(() => {
-    if (userLocation) {
+    if (userLocation && !didSetViewRef.current) {
       // Log that we're centering the map on user's location
       console.log("Centering map on user location:", userLocation);
       
       // Set a higher zoom level (11) for better visibility of nearby stores
       map.setView(userLocation, 11);
+      didSetViewRef.current = true;
       
       // Ensure the view change is applied (sometimes needed for Leaflet)
       setTimeout(() => {
         map.invalidateSize();
       }, 100);
     }
+  }, [map, userLocation]);
+
+  // Add a control to recenter the map on user location
+  useEffect(() => {
+    if (!map || !userLocation) return;
+    
+    // Create a custom control for recentering on user location
+    const recenterControl = L.Control.extend({
+      options: {
+        position: 'bottomright'
+      },
+      onAdd: function() {
+        const container = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+        const button = L.DomUtil.create('a', '', container);
+        button.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>';
+        button.title = 'Center on your location';
+        button.style.cssText = 'display:flex; align-items:center; justify-content:center; color:#3b82f6;';
+        
+        L.DomEvent.on(button, 'click', function() {
+          map.setView(userLocation, 11);
+        });
+        
+        return container;
+      }
+    });
+    
+    const control = new recenterControl();
+    map.addControl(control);
+    
+    return () => {
+      map.removeControl(control);
+    };
   }, [map, userLocation]);
 
   if (!userLocation) return null;
@@ -212,9 +247,31 @@ interface StoreMapProps {
 
 function StoreMapView({ stores, product, selectedStore, storeTypeFilter, inventoryFilter }: { stores: Store[]; product?: Product | null; selectedStore?: Store | null; storeTypeFilter?: string; inventoryFilter?: string }) {
   const map = useMap();
+  const [hasUserFocused, setHasUserFocused] = useState(false);
 
+  // Listen for when user interacts with the map
   useEffect(() => {
-    if (!map || !stores.length) return;
+    if (!map) return;
+
+    const onZoomStart = () => {
+      setHasUserFocused(true);
+    };
+    const onDragStart = () => {
+      setHasUserFocused(true);
+    };
+
+    map.on('zoomstart', onZoomStart);
+    map.on('dragstart', onDragStart);
+
+    return () => {
+      map.off('zoomstart', onZoomStart);
+      map.off('dragstart', onDragStart);
+    };
+  }, [map]);
+
+  // Handle map view changes based on filters
+  useEffect(() => {
+    if (!map || !stores.length || hasUserFocused) return;
 
     // Apply store type filter
     let filteredStores = stores;
@@ -247,13 +304,13 @@ function StoreMapView({ stores, product, selectedStore, storeTypeFilter, invento
     if (selectedStore) {
       map.setView([selectedStore.latitude, selectedStore.longitude], 12);
     } else {
-      // Otherwise, fit the map to show all stores
+      // Otherwise, fit the map to show all stores - but only on first load
       if (storeList.length > 0) {
         const bounds = L.latLngBounds(storeList.map(store => [store.latitude, store.longitude]));
         map.fitBounds(bounds, { padding: [50, 50] });
       }
     }
-  }, [map, stores, product, selectedStore, storeTypeFilter, inventoryFilter]);
+  }, [map, stores, product, selectedStore, storeTypeFilter, inventoryFilter, hasUserFocused]);
 
   return null;
 }
