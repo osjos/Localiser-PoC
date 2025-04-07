@@ -151,8 +151,9 @@ function UserLocationMarker({ userLocation }: { userLocation: [number, number] |
 
   useEffect(() => {
     if (userLocation) {
-      // Restore behavior that zooms to user location when available
-      map.setView(userLocation, 10);
+      // Set a closer zoom level (13) to see the user location and nearby area more clearly
+      // Zoom level 13 is typically good for city/neighborhood level detail
+      map.setView(userLocation, 13);
     }
   }, [map, userLocation]);
 
@@ -164,28 +165,39 @@ function UserLocationMarker({ userLocation }: { userLocation: [number, number] |
         position={userLocation} 
         icon={new L.DivIcon({
           html: `<div style="
-            width: 30px;
-            height: 30px;
+            width: 40px;
+            height: 40px;
             border-radius: 50%;
-            border: 3px solid #93c5fd;
+            border: 4px solid #3b82f6;
             background: white;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: none;
+            box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.3);
           ">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-navigation"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-navigation"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
           </div>`,
           className: 'user-location-marker',
-          iconSize: [30, 30],
-          iconAnchor: [15, 15]
+          iconSize: [40, 40],
+          iconAnchor: [20, 20]
         })}
       >
         <Popup>
           <div className="text-sm font-medium">Your location</div>
         </Popup>
       </Marker>
-      <Circle center={userLocation} radius={5000} pathOptions={{ color: '#93c5fd', fillColor: '#3b82f6', fillOpacity: 0.08 }} />
+      {/* Make the circle more visible with higher opacity and a clearer border */}
+      <Circle 
+        center={userLocation} 
+        radius={5000} 
+        pathOptions={{ 
+          color: '#3b82f6', 
+          weight: 2, 
+          fillColor: '#3b82f6', 
+          fillOpacity: 0.15,
+          opacity: 0.8 
+        }} 
+      />
     </>
   );
 }
@@ -205,8 +217,26 @@ interface StoreMapProps {
 function StoreMapView({ stores, product, selectedStore, storeTypeFilter, inventoryFilter }: { stores: Store[]; product?: Product | null; selectedStore?: Store | null; storeTypeFilter?: string; inventoryFilter?: string }) {
   const map = useMap();
 
+  // Track whether we've already processed user location zoom
+  const userZoomAppliedRef = useRef(false);
+  const hasUserLocationRef = useRef(false);
+  
+  // Check if user location is available through the parent component's state
+  useEffect(() => {
+    // Check if the map has a property or data-attribute indicating user location is set
+    const hasUserMarker = document.querySelector('.user-location-marker');
+    hasUserLocationRef.current = !!hasUserMarker;
+  }, [map]);
+  
   useEffect(() => {
     if (!map || !stores.length) return;
+    
+    // Don't apply automatic store zooming if we've already zoomed to user location
+    // This ensures user location zoom takes precedence
+    if (hasUserLocationRef.current && !userZoomAppliedRef.current) {
+      userZoomAppliedRef.current = true;
+      return;
+    }
 
     // Apply store type filter
     let filteredStores = stores;
