@@ -104,6 +104,17 @@ export default function HomePage() {
   const [inventoryFilter, setInventoryFilter] = useState<string | undefined>(undefined); // undefined for all, or "in_store", "in_warehouse", "not_in_stock"
   const [storeTypeFilter, setStoreTypeFilter] = useState<string>("all"); // "all", "retail", "professional"
   const [highlightedStoreId, setHighlightedStoreId] = useState<number | undefined>(undefined);
+  
+  // Function to reset all application state
+  const resetApplicationState = () => {
+    console.log("Resetting all application state");
+    setSelectedProduct(null);
+    setSelectedStore(null);
+    setInventoryFilter(undefined);
+    setStoreTypeFilter("all");
+    setHighlightedStoreId(undefined);
+    setProximityFilteredStores([]);
+  };
 
   const { data: stores, isLoading: loadingStores } = useQuery<Store[]>({
     queryKey: ["/api/stores"],
@@ -171,12 +182,7 @@ export default function HomePage() {
               href="/"
               onClick={(e) => {
                 e.preventDefault(); // Prevent default navigation
-                // Reset all states when clicking the logo
-                setSelectedProduct(null);
-                setSelectedStore(null);
-                setInventoryFilter(undefined);
-                setStoreTypeFilter("all");
-                setHighlightedStoreId(undefined);
+                resetApplicationState(); // Reset all application state
               }}
               className="block md:hidden"
             >
@@ -204,12 +210,7 @@ export default function HomePage() {
               href="/"
               onClick={(e) => {
                 e.preventDefault(); // Prevent default navigation
-                // Reset all states when clicking the logo
-                setSelectedProduct(null);
-                setSelectedStore(null);
-                setInventoryFilter(undefined);
-                setStoreTypeFilter("all");
-                setHighlightedStoreId(undefined);
+                resetApplicationState(); // Reset all application state
               }}
               className="cursor-pointer hidden md:block"
             >
