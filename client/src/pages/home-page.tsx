@@ -167,7 +167,19 @@ export default function HomePage() {
       <header className="border-b">
         <div className="container mx-auto px-4 py-4">
           <div className="flex justify-between md:justify-end items-center gap-2 mb-4">
-            <Link href="/" className="block md:hidden">
+            <Link 
+              href="/"
+              onClick={(e) => {
+                e.preventDefault(); // Prevent default navigation
+                // Reset all states when clicking the logo
+                setSelectedProduct(null);
+                setSelectedStore(null);
+                setInventoryFilter(undefined);
+                setStoreTypeFilter("all");
+                setHighlightedStoreId(undefined);
+              }}
+              className="block md:hidden"
+            >
               <img
                 src="/lokaliser-logo.png"
                 alt="Lokaliser"
@@ -188,8 +200,10 @@ export default function HomePage() {
             </div>
           </div>
           <div className="flex flex-col items-center">
-            <div
-              onClick={() => {
+            <Link 
+              href="/"
+              onClick={(e) => {
+                e.preventDefault(); // Prevent default navigation
                 // Reset all states when clicking the logo
                 setSelectedProduct(null);
                 setSelectedStore(null);
@@ -204,7 +218,7 @@ export default function HomePage() {
                 alt="Lokaliser"
                 className="h-12 mb-4"
               />
-            </div>
+            </Link>
             <p className="text-muted-foreground text-sm mb-6 text-center">
               Search for construction materials and stores
             </p>
