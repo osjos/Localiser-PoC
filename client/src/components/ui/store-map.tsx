@@ -151,6 +151,7 @@ function UserLocationMarker({ userLocation }: { userLocation: [number, number] |
 
   useEffect(() => {
     if (userLocation) {
+      // Restore behavior that zooms to user location when available
       map.setView(userLocation, 10);
     }
   }, [map, userLocation]);

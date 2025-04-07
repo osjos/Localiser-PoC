@@ -379,38 +379,38 @@ export default function HomePage() {
                               </Table>
                             </div>
                             
-                            {/* Add to Cart button */}
-                            {getStoreInventoryStatus(selectedStore, selectedProduct) !== "not_in_stock" && (
-                              <div className="mt-4">
-                                <Button 
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setAddingToCart({ productId: selectedProduct.id, storeId: selectedStore.id });
-                                    addItem(selectedProduct, selectedStore);
-                                    
-                                    // Reset after animation completes
-                                    setTimeout(() => {
-                                      setAddingToCart(null);
-                                    }, 1000);
-                                  }}
-                                  className={`w-full gap-2 ${addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === selectedStore.id 
-                                    ? 'bg-green-500 text-white transition-colors' 
-                                    : ''}`}
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === selectedStore.id}
-                                >
-                                  {addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === selectedStore.id ? (
-                                    <>Added!</>
-                                  ) : (
-                                    <>
-                                      <ShoppingCart className="h-4 w-4" />
-                                      Add to Cart
-                                    </>
-                                  )}
-                                </Button>
-                              </div>
-                            )}
+                            {/* Add to Cart button - more prominent and always visible */}
+                            <div className="mt-4">
+                              <Button 
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setAddingToCart({ productId: selectedProduct.id, storeId: selectedStore.id });
+                                  addItem(selectedProduct, selectedStore);
+                                  
+                                  // Reset after animation completes
+                                  setTimeout(() => {
+                                    setAddingToCart(null);
+                                  }, 1000);
+                                }}
+                                className={`w-full gap-2 ${addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === selectedStore.id 
+                                  ? 'bg-green-500 hover:bg-green-600 text-white transition-colors' 
+                                  : ''}`}
+                                variant={getStoreInventoryStatus(selectedStore, selectedProduct) !== "not_in_stock" ? "default" : "outline"}
+                                size="lg"
+                                disabled={getStoreInventoryStatus(selectedStore, selectedProduct) === "not_in_stock" || 
+                                          (addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === selectedStore.id)}
+                              >
+                                {addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === selectedStore.id ? (
+                                  <>Added to Cart!</>
+                                ) : (
+                                  <>
+                                    <ShoppingCart className="h-5 w-5" />
+                                    {getStoreInventoryStatus(selectedStore, selectedProduct) === "not_in_stock" ? 
+                                      "Not Available" : "Add to Cart"}
+                                  </>
+                                )}
+                              </Button>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -457,37 +457,7 @@ export default function HomePage() {
                             </p>
                           )}
                           
-                          {selectedProduct && getStoreInventoryStatus(store, selectedProduct) !== "not_in_stock" && (
-                            <div className="mt-4">
-                              <Button 
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setAddingToCart({ productId: selectedProduct.id, storeId: store.id });
-                                  addItem(selectedProduct, store);
-                                  
-                                  // Reset after animation completes
-                                  setTimeout(() => {
-                                    setAddingToCart(null);
-                                  }, 1000);
-                                }}
-                                className={`w-full gap-2 ${addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id 
-                                  ? 'bg-green-500 text-white transition-colors' 
-                                  : ''}`}
-                                variant="outline"
-                                size="sm"
-                                disabled={addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id}
-                              >
-                                {addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id ? (
-                                  <>Added!</>
-                                ) : (
-                                  <>
-                                    <ShoppingCart className="h-4 w-4" />
-                                    Add to Cart
-                                  </>
-                                )}
-                              </Button>
-                            </div>
-                          )}
+                          {/* Removed extra Add to Cart button here */}
                         </div>
                         {selectedProduct && (
                           <div>
@@ -515,7 +485,6 @@ export default function HomePage() {
                                         <TableHead>Product</TableHead>
                                         <TableHead>Category</TableHead>
                                         <TableHead>Status</TableHead>
-                                        <TableHead className="w-[100px]"></TableHead>
                                       </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -527,40 +496,43 @@ export default function HomePage() {
                                         <TableCell>
                                           {getInventoryStatus(getStoreInventoryStatus(store, selectedProduct))}
                                         </TableCell>
-                                        <TableCell>
-                                          {getStoreInventoryStatus(store, selectedProduct) !== "not_in_stock" && (
-                                            <Button 
-                                              variant={addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id 
-                                                ? "default" : "ghost"}
-                                              size="sm"
-                                              className="w-full gap-1 transition-colors"
-                                              onClick={(e) => {
-                                                e.stopPropagation();
-                                                setAddingToCart({ productId: selectedProduct.id, storeId: store.id });
-                                                addItem(selectedProduct, store);
-                                                
-                                                // Reset after animation completes
-                                                setTimeout(() => {
-                                                  setAddingToCart(null);
-                                                }, 1000);
-                                              }}
-                                              disabled={addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id}
-                                            >
-                                              {addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id ? (
-                                                <span className="text-xs">Added!</span>
-                                              ) : (
-                                                <>
-                                                  <ShoppingCart className="h-3 w-3" />
-                                                  <span className="text-xs">Add</span>
-                                                </>
-                                              )}
-                                            </Button>
-                                          )}
-                                        </TableCell>
                                       </TableRow>
                                     </TableBody>
                                   </Table>
                                 </div>
+                                
+                                {/* Add a prominent Add to Cart button below the product information */}
+                                {getStoreInventoryStatus(store, selectedProduct) !== "not_in_stock" && (
+                                  <div className="mt-4">
+                                    <Button 
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setAddingToCart({ productId: selectedProduct.id, storeId: store.id });
+                                        addItem(selectedProduct, store);
+                                        
+                                        // Reset after animation completes
+                                        setTimeout(() => {
+                                          setAddingToCart(null);
+                                        }, 1000);
+                                      }}
+                                      className={`w-full gap-2 ${addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id 
+                                        ? 'bg-green-500 hover:bg-green-600 text-white transition-colors' 
+                                        : ''}`}
+                                      variant="default"
+                                      size="lg"
+                                      disabled={addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id}
+                                    >
+                                      {addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id ? (
+                                        <>Added to Cart!</>
+                                      ) : (
+                                        <>
+                                          <ShoppingCart className="h-5 w-5" />
+                                          Add to Cart
+                                        </>
+                                      )}
+                                    </Button>
+                                  </div>
+                                )}
                               </div>
                             </div>
                           </div>
