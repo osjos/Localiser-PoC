@@ -94,47 +94,44 @@ function StoreMarker({ store, icon, status, product, LogoComponent }: {
       <Popup
         autoPan={true}
         closeButton={true}
-        minWidth={200}
+        minWidth={180}
+        maxWidth={220}
+        className="compact-popup"
       >
-        <div className="p-3 store-popup">
-          <div className="flex items-center gap-2 mb-2">
-            <LogoComponent className="h-10 w-10" />
-            <h3 className="font-bold text-base">{store.name}</h3>
+        <div className="py-2 px-2 store-popup">
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <LogoComponent className="h-8 w-8" />
+            <h3 className="font-bold text-base leading-tight">{store.name}</h3>
           </div>
-          <p className="text-sm mt-1">{store.streetAddress}</p>
-          <p className="text-sm">{store.city}</p>
-          <p className="text-sm mt-1">
-            <strong>Opening Hours:</strong> {store.openingHours}
-          </p>
-          <p className="text-sm">
-            <strong>Phone:</strong> {store.phone}
-          </p>
-          {store.chainAffiliation && (
-            <p className="text-sm text-muted-foreground mt-1">
-              Chain: {store.chainAffiliation}
+          
+          <div className="text-xs space-y-0.5">
+            <p>{store.streetAddress}</p>
+            <p>{store.city}</p>
+            <p className="mt-1 text-xs">
+              <span className="font-medium">Hours:</span> {store.openingHours}
             </p>
-          )}
+          </div>
+          
           {status && product && (
-            <div className="mt-2 border-t pt-2">
-              <p className="text-xs font-semibold">Inventory Status for {product.name}:</p>
-              <div className="space-y-1 mt-1">
+            <div className="mt-2 border-t pt-1.5">
+              <div className="flex items-center gap-1">
                 {status === "in_store" && (
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-green-500"></span>
-                    <span className="text-xs">Available In Store</span>
-                  </div>
+                  <>
+                    <span className="w-2.5 h-2.5 rounded-full bg-green-500"></span>
+                    <span className="text-xs font-medium text-green-600">In Store</span>
+                  </>
                 )}
                 {status === "in_warehouse" && (
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-blue-500"></span>
-                    <span className="text-xs">Available to Order</span>
-                  </div>
+                  <>
+                    <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                    <span className="text-xs font-medium text-blue-600">Available to Order</span>
+                  </>
                 )}
                 {status === "not_in_stock" && (
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-gray-300"></span>
-                    <span className="text-xs">Not Available</span>
-                  </div>
+                  <>
+                    <span className="w-2.5 h-2.5 rounded-full bg-gray-300"></span>
+                    <span className="text-xs font-medium text-gray-500">Not Available</span>
+                  </>
                 )}
               </div>
             </div>
