@@ -463,7 +463,7 @@ export default function HomePage() {
                           <div>
                             <h4 className="font-medium mb-2">Selected Product Availability</h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                              <div className="space-y-2">
+                              <div className="space-y-3">
                                 {selectedProduct.imageUrl ? (
                                   <ProductImage product={selectedProduct} />
                                 ) : (
@@ -472,33 +472,31 @@ export default function HomePage() {
                                   </div>
                                 )}
                                 {selectedProduct.description && (
-                                  <p className="text-sm text-muted-foreground">
-                                    {selectedProduct.description}
-                                  </p>
+                                  <div className="bg-muted/30 p-2 rounded-md">
+                                    <p className="text-sm text-muted-foreground leading-relaxed">
+                                      {selectedProduct.description}
+                                    </p>
+                                  </div>
                                 )}
                               </div>
                               <div>
-                                <div className="overflow-x-auto">
-                                  <Table>
-                                    <TableHeader>
-                                      <TableRow>
-                                        <TableHead>Product</TableHead>
-                                        <TableHead>Category</TableHead>
-                                        <TableHead>Status</TableHead>
-                                      </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                      <TableRow>
-                                        <TableCell className="font-medium">
-                                          {selectedProduct.name}
-                                        </TableCell>
-                                        <TableCell>{selectedProduct.category}</TableCell>
-                                        <TableCell>
-                                          {getInventoryStatus(getStoreInventoryStatus(store, selectedProduct))}
-                                        </TableCell>
-                                      </TableRow>
-                                    </TableBody>
-                                  </Table>
+                                <div className="border rounded-md overflow-hidden">
+                                  <div className="grid grid-cols-1 text-sm">
+                                    <div className="grid grid-cols-3 items-center py-2 px-3 bg-muted/30 border-b">
+                                      <span className="font-medium">Product</span>
+                                      <span className="col-span-2">{selectedProduct.name}</span>
+                                    </div>
+                                    <div className="grid grid-cols-3 items-center py-2 px-3 border-b">
+                                      <span className="font-medium">Category</span>
+                                      <span className="col-span-2">{selectedProduct.category}</span>
+                                    </div>
+                                    <div className="grid grid-cols-3 items-center py-2 px-3">
+                                      <span className="font-medium">Status</span>
+                                      <span className="col-span-2">
+                                        {getInventoryStatus(getStoreInventoryStatus(store, selectedProduct))}
+                                      </span>
+                                    </div>
+                                  </div>
                                 </div>
                                 
                                 {/* Add a prominent Add to Cart button below the product information */}
