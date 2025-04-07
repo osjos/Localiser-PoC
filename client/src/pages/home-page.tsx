@@ -7,7 +7,7 @@ import { Link } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UnifiedSearch } from "@/components/ui/unified-search";
-import { StoreHeatMap } from "@/components/ui/store-heat-map";
+import { StoreMap } from "@/components/ui/store-map";
 import { Loader2, Store as StoreIcon, X, Filter, ShoppingCart } from "lucide-react";
 import { getStoreLogo } from "@/lib/utils";
 import {
@@ -96,6 +96,7 @@ const ProductImage = ({ product }: { product: Product }) => {
 export default function HomePage() {
   const { user } = useAuth();
   const { addItem } = useCart();
+  const [addingToCart, setAddingToCart] = useState<{ productId: number, storeId: number } | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedStore, setSelectedStore] = useState<Store | null>(null);
   
@@ -281,7 +282,7 @@ export default function HomePage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <StoreHeatMap
+                <StoreMap
                   stores={stores}
                   product={selectedProduct}
                   selectedStore={selectedStore}
@@ -384,12 +385,29 @@ export default function HomePage() {
                                 <Button 
                                   onClick={(e) => {
                                     e.stopPropagation();
+                                    setAddingToCart({ productId: selectedProduct.id, storeId: selectedStore.id });
                                     addItem(selectedProduct, selectedStore);
+                                    
+                                    // Reset after animation completes
+                                    setTimeout(() => {
+                                      setAddingToCart(null);
+                                    }, 1000);
                                   }}
-                                  className="w-full gap-2"
+                                  className={`w-full gap-2 ${addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === selectedStore.id 
+                                    ? 'bg-green-500 text-white transition-colors' 
+                                    : ''}`}
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === selectedStore.id}
                                 >
-                                  <ShoppingCart className="h-4 w-4" />
-                                  Add to Cart
+                                  {addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === selectedStore.id ? (
+                                    <>Added!</>
+                                  ) : (
+                                    <>
+                                      <ShoppingCart className="h-4 w-4" />
+                                      Add to Cart
+                                    </>
+                                  )}
                                 </Button>
                               </div>
                             )}
@@ -444,14 +462,29 @@ export default function HomePage() {
                               <Button 
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  setAddingToCart({ productId: selectedProduct.id, storeId: store.id });
                                   addItem(selectedProduct, store);
+                                  
+                                  // Reset after animation completes
+                                  setTimeout(() => {
+                                    setAddingToCart(null);
+                                  }, 1000);
                                 }}
-                                className="w-full gap-2"
+                                className={`w-full gap-2 ${addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id 
+                                  ? 'bg-green-500 text-white transition-colors' 
+                                  : ''}`}
                                 variant="outline"
                                 size="sm"
+                                disabled={addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id}
                               >
-                                <ShoppingCart className="h-4 w-4" />
-                                Add to Cart
+                                {addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id ? (
+                                  <>Added!</>
+                                ) : (
+                                  <>
+                                    <ShoppingCart className="h-4 w-4" />
+                                    Add to Cart
+                                  </>
+                                )}
                               </Button>
                             </div>
                           )}
@@ -497,16 +530,30 @@ export default function HomePage() {
                                         <TableCell>
                                           {getStoreInventoryStatus(store, selectedProduct) !== "not_in_stock" && (
                                             <Button 
-                                              variant="ghost" 
+                                              variant={addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id 
+                                                ? "default" : "ghost"}
                                               size="sm"
-                                              className="w-full gap-1"
+                                              className="w-full gap-1 transition-colors"
                                               onClick={(e) => {
                                                 e.stopPropagation();
+                                                setAddingToCart({ productId: selectedProduct.id, storeId: store.id });
                                                 addItem(selectedProduct, store);
+                                                
+                                                // Reset after animation completes
+                                                setTimeout(() => {
+                                                  setAddingToCart(null);
+                                                }, 1000);
                                               }}
+                                              disabled={addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id}
                                             >
-                                              <ShoppingCart className="h-3 w-3" />
-                                              <span className="text-xs">Add</span>
+                                              {addingToCart?.productId === selectedProduct.id && addingToCart?.storeId === store.id ? (
+                                                <span className="text-xs">Added!</span>
+                                              ) : (
+                                                <>
+                                                  <ShoppingCart className="h-3 w-3" />
+                                                  <span className="text-xs">Add</span>
+                                                </>
+                                              )}
                                             </Button>
                                           )}
                                         </TableCell>

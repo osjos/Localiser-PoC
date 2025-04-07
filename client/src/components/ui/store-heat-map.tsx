@@ -6,7 +6,6 @@ import { getStoreLogo } from '@/lib/utils';
 import { Navigation, MapPin } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import 'leaflet.heat';
 
 // Add type declaration for window.__highlightedStoreId
 declare global {
@@ -190,7 +189,7 @@ function UserLocationMarker({ userLocation }: { userLocation: [number, number] |
   );
 }
 
-interface StoreHeatMapProps {
+interface StoreMapProps {
   stores: Store[];
   product?: Product | null;
   selectedStore?: Store | null;
@@ -202,7 +201,7 @@ interface StoreHeatMapProps {
   highlightedStoreId?: number; // ID of the store to highlight on the map
 }
 
-function HeatmapLayer({ stores, product, selectedStore, storeTypeFilter, inventoryFilter }: { stores: Store[]; product?: Product | null; selectedStore?: Store | null; storeTypeFilter?: string; inventoryFilter?: string }) {
+function StoreMapView({ stores, product, selectedStore, storeTypeFilter, inventoryFilter }: { stores: Store[]; product?: Product | null; selectedStore?: Store | null; storeTypeFilter?: string; inventoryFilter?: string }) {
   const map = useMap();
 
   useEffect(() => {
@@ -235,36 +234,6 @@ function HeatmapLayer({ stores, product, selectedStore, storeTypeFilter, invento
     // Use either filtered stores or just the selected store
     const storeList = selectedStore ? [selectedStore] : availableStores;
 
-    // Only show heat map if product is selected
-    if (product) {
-      const points = storeList.map(store => {
-        const status = getMockInventoryStatus(store.id, product.id);
-        const intensity = status === "in_store" ? 1.0 :
-                       status === "in_warehouse" ? 0.6 :
-                       0.2;
-        return [
-          store.latitude,
-          store.longitude,
-          intensity
-        ];
-      });
-
-      const heatLayer = (L as any).heatLayer(points, {
-        radius: 25,
-        blur: 15,
-        maxZoom: 10,
-        gradient: {
-          0.6: '#3b82f6',  // blue (in warehouse)
-          1.0: '#22c55e'   // green (in store)
-        }
-      });
-
-      heatLayer.addTo(map);
-      return () => {
-        map.removeLayer(heatLayer);
-      };
-    }
-
     // If there's a selected store, zoom to it
     if (selectedStore) {
       map.setView([selectedStore.latitude, selectedStore.longitude], 12);
@@ -280,7 +249,7 @@ function HeatmapLayer({ stores, product, selectedStore, storeTypeFilter, invento
   return null;
 }
 
-export function StoreHeatMap({ 
+export function StoreMap({ 
   stores, 
   product, 
   selectedStore, 
@@ -290,7 +259,7 @@ export function StoreHeatMap({
   onStoresFiltered,
   maxDistance = 50, // Default to 50km radius
   highlightedStoreId
-}: StoreHeatMapProps) {
+}: StoreMapProps) {
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
   const [userLocationFetchingStatus, setUserLocationFetchingStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
 
@@ -451,7 +420,7 @@ export function StoreHeatMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <HeatmapLayer 
+        <StoreMapView 
           stores={stores} 
           product={product} 
           selectedStore={selectedStore} 
