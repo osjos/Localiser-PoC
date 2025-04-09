@@ -372,9 +372,10 @@ export function StoreMap({
       className += ' store-marker-highlighted';
     }
     
-    // Get logo URL or use default
+    // Get logo URL or use default with cache-busting parameter
+    const timestamp = Date.now();
     const logoUrl = chainAffiliation 
-      ? `/logos/${chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`
+      ? `/logos/${chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png?t=${timestamp}`
       : 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png';
     
     // Create a pure CSS marker with no shadows
