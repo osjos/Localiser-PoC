@@ -37,10 +37,8 @@ const Logo: React.FC<{ src: string; alt: string; className?: string }> = ({
 
 export function getStoreLogo(chainAffiliation: string | null | undefined): React.FC<LogoProps> {
   return function LogoComponent({ className }: LogoProps) {
-    // Add a cache-busting timestamp to prevent the browser from using a cached version
-    const timestamp = Date.now();
     const path = chainAffiliation 
-      ? `/logos/${chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png?t=${timestamp}`
+      ? `/logos/${chainAffiliation.toLowerCase().replace(/\s+/g, '-')}.png`
       : null;
 
     return React.createElement(Logo, {

@@ -91,14 +91,6 @@ export function StoreLogoUpload({ store, onSuccess }: StorageLogoUploadProps) {
           : "The store logo has been updated successfully.",
       });
 
-      // Force refresh of the images in the UI with random URL parameter
-      const logoUrl = `/logos/${store.chainAffiliation?.toLowerCase().replace(/\s+/g, '-')}.png`;
-      const timestamp = Date.now();
-      
-      // Clear any cached versions from the browser cache
-      const img = new Image();
-      img.src = `${logoUrl}?t=${timestamp}`;
-      
       onSuccess?.();
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Failed to upload logo";
